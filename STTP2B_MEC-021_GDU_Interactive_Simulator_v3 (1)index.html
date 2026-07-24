@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>STTP2B MEC-021 GDU — Interactive TEG Dehydration Simulator v3</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-deep:#060c14; --bg-panel:#0a1628; --bg-card:#0d1e35; --bg-card2:#101f30;
+  --border:#1a3050; --border-glow:#1e4a7a;
+  --accent:#4ea5ff; --accent2:#00ff9d; --accent3:#ff6b35; --accent4:#ffd23f;
+  --text:#e6ecf7; --text2:#7ab0d0; --muted:#3a6080;
+  --ok:#2fbf71; --warn:#f5a623; --bad:#ff5a5f;
+  --gas:#7bc8ff; --dry:#a6d5ff; --lean:#ffb347; --rich:#c9902d;
+  --steam:#cfe9ff; --hot:#ff6a3d; --flare:#d4a373;
+  --panel-shadow:0 0 30px rgba(0,180,255,0.08),inset 0 1px 0 rgba(255,255,255,0.04);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Exo 2',Arial,sans-serif;background:var(--bg-deep);color:var(--text);min-height:100vh;font-size:13px}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(0,120,200,.08) 0%,transparent 50%),radial-gradient(ellipse at 80% 80%,rgba(0,80,150,.06) 0%,transparent 50%);pointer-events:none;z-index:0}
+
+/* HEADER */
+.header{background:linear-gradient(90deg,#060c14 0%,#0a1828 40%,#1f3864 100%);border-bottom:2px solid var(--border-glow);padding:0 24px;height:68px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 20px rgba(0,0,0,.6)}
+.header-logo{display:flex;align-items:center;gap:14px}
+.logo-badge{width:48px;height:48px;background:linear-gradient(135deg,#00406a,#006099);border:1px solid var(--accent);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--accent);letter-spacing:1px;box-shadow:0 0 12px rgba(0,200,255,.2);flex-shrink:0;line-height:1.1}
+.header-title h1{font-family:'Rajdhani',sans-serif;font-size:19px;font-weight:700;letter-spacing:1.8px;color:var(--accent);text-transform:uppercase}
+.header-title p{font-size:11px;color:var(--text2);letter-spacing:1px;margin-top:2px}
+.header-meta{display:flex;align-items:center;gap:20px}
+.status-pill{display:flex;align-items:center;gap:6px;background:rgba(47,191,113,.1);border:1px solid rgba(47,191,113,.3);padding:4px 12px;border-radius:20px;font-size:11px;font-family:'Share Tech Mono',monospace;color:var(--ok);letter-spacing:1px}
+.status-pill .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.clock{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--text2)}
+.doc-ref{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:1px}
+
+/* TABS */
+.tabs{display:flex;gap:0;background:var(--bg-panel);border-bottom:1px solid var(--border);padding:0 16px;overflow-x:auto;position:sticky;top:68px;z-index:99}
+.tab{padding:12px 20px;font-family:'Rajdhani',sans-serif;font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s;display:flex;align-items:center;gap:6px}
+.tab:hover{color:var(--text2);background:rgba(0,200,255,.04)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+.main{position:relative;z-index:1}
+.section{display:none;padding:16px 20px}
+.section.active{display:block}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+
+/* CARDS */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:14px;box-shadow:var(--panel-shadow);position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(78,165,255,.3),transparent)}
+.card-title{font-family:'Rajdhani',sans-serif;font-size:12.5px;font-weight:700;color:var(--text2);letter-spacing:1.8px;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.ctag{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--accent);background:rgba(78,165,255,.1);padding:2px 6px;border-radius:3px;border:1px solid rgba(78,165,255,.2)}
+
+/* KPI */
+.kpi{display:flex;flex-direction:column;gap:3px;padding:10px 14px;background:var(--bg-card2);border:1px solid var(--border);border-radius:6px}
+.kpi-label{font-size:10px;color:var(--muted);letter-spacing:1.3px;text-transform:uppercase}
+.kpi-value{font-family:'Share Tech Mono',monospace;font-size:22px;font-weight:700;color:var(--accent);line-height:1.2}
+.kpi-value.ok{color:var(--ok)}.kpi-value.warn{color:var(--warn)}.kpi-value.bad{color:var(--bad)}
+.kpi-unit{font-size:10px;color:var(--text2)}
+.kpi-delta{font-size:9.5px;color:var(--muted)}
+
+/* SIMULATOR LAYOUT */
+.sim-wrap{display:grid;grid-template-columns:320px 1fr 360px;gap:12px}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px}
+.panel h3{margin:0 0 10px 0;font-size:12.5px;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);padding-bottom:6px;font-family:'Rajdhani',sans-serif;font-weight:700}
+.ctrl{margin-bottom:10px}
+.ctrl label{display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px;color:var(--text2);font-family:'Share Tech Mono',monospace}
+.ctrl label .v{color:var(--accent);font-weight:700;font-size:12.5px}
+.ctrl input[type=range]{width:100%;height:4px;appearance:none;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;outline:none;cursor:pointer}
+.ctrl input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;background:var(--accent);border-radius:50%;border:2px solid var(--bg-deep);box-shadow:0 0 8px rgba(78,165,255,.5);cursor:pointer}
+.kv{display:grid;grid-template-columns:1fr auto;row-gap:4px;font-size:11.5px;margin:4px 0 8px 0}
+.kv div:nth-child(odd){color:var(--text2)}
+.kv div:nth-child(even){font-weight:700;text-align:right;color:var(--accent);font-family:'Share Tech Mono',monospace}
+.section-title{font-size:11px;color:var(--accent);margin:8px 0 4px 0;text-transform:uppercase;letter-spacing:.5px;font-family:'Rajdhani',sans-serif;font-weight:700}
+.svg-wrap{background:#0a111f;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+svg{display:block;width:100%}
+.note{font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.45}
+
+/* STATUS / BADGES */
+.status{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:700;font-family:'Share Tech Mono',monospace;letter-spacing:.5px}
+.status.ok{background:rgba(47,191,113,.15);color:var(--ok);border:1px solid var(--ok)}
+.status.warn{background:rgba(245,166,35,.15);color:var(--warn);border:1px solid var(--warn)}
+.status.bad{background:rgba(255,90,95,.15);color:var(--bad);border:1px solid var(--bad)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:12px;font-size:10px;font-family:'Share Tech Mono',monospace;letter-spacing:.5px}
+.badge.ok{background:rgba(47,191,113,.15);color:var(--ok);border:1px solid rgba(47,191,113,.3)}
+.badge.warn{background:rgba(245,166,35,.15);color:var(--warn);border:1px solid rgba(245,166,35,.3)}
+.badge.bad{background:rgba(255,90,95,.15);color:var(--bad);border:1px solid rgba(255,90,95,.3)}
+.badge.info{background:rgba(78,165,255,.15);color:var(--accent);border:1px solid rgba(78,165,255,.3)}
+
+/* TABLES */
+table.info,table.data{width:100%;border-collapse:collapse;font-size:11.5px}
+table.info th,table.data th{background:rgba(0,200,255,.06);color:var(--text2);font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:1.2px;font-size:10.5px;text-transform:uppercase;padding:6px 10px;text-align:left;border-bottom:1px solid var(--border)}
+table.info td,table.data td{padding:6px 10px;border-bottom:1px solid rgba(26,48,80,.5);font-family:'Share Tech Mono',monospace;color:var(--text)}
+table.info tr:hover td,table.data tr:hover td{background:rgba(78,165,255,.04)}
+.lbl{color:var(--text2);font-family:'Exo 2',sans-serif;font-size:11px}
+.val{color:var(--accent);font-weight:700}
+.val.ok{color:var(--ok)}.val.warn{color:var(--warn)}.val.bad{color:var(--bad)}
+
+/* ALARMS */
+.alarm-item{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:4px;margin-bottom:5px;border:1px solid}
+.alarm-item.ok{border-color:rgba(47,191,113,.3);background:rgba(47,191,113,.05)}
+.alarm-item.warn{border-color:rgba(245,166,35,.3);background:rgba(245,166,35,.05)}
+.alarm-item.bad{border-color:rgba(255,90,95,.4);background:rgba(255,90,95,.08);animation:alarm-flash 1.2s ease-in-out infinite}
+@keyframes alarm-flash{0%,100%{background:rgba(255,90,95,.08)}50%{background:rgba(255,90,95,.16)}}
+.alarm-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.alarm-dot.ok{background:var(--ok)}.alarm-dot.warn{background:var(--warn)}.alarm-dot.bad{background:var(--bad)}
+.alarm-text{font-size:11px;flex:1}
+.alarm-tag{font-family:'Share Tech Mono',monospace;font-size:9.5px;color:var(--muted)}
+
+/* SVG STYLING */
+.tag-txt{fill:var(--text2);font-size:10px;font-family:Arial,sans-serif}
+.tag-eq{fill:var(--text);font-size:11px;font-weight:700;font-family:Arial,sans-serif}
+.tag-val{fill:var(--accent);font-size:10.5px;font-weight:700;font-family:'Share Tech Mono',monospace}
+.tag-ok{fill:var(--ok);font-size:10.5px;font-weight:700;font-family:'Share Tech Mono',monospace}
+.pipe{stroke-width:3;fill:none}
+.pipe.gas{stroke:var(--gas)}.pipe.dry{stroke:var(--dry)}.pipe.rich{stroke:var(--rich)}
+.pipe.lean{stroke:var(--lean)}.pipe.vent{stroke:var(--steam);stroke-dasharray:4 3}
+.pipe.flare{stroke:var(--flare);stroke-dasharray:5 3}
+.vessel{fill:#17243c;stroke:#304b7c;stroke-width:1.5}
+.vessel-cap{fill:#1d2c49;stroke:#304b7c;stroke-width:1.5}
+.vessel-hot{fill:#2a1a15;stroke:#ff6a3d;stroke-width:1.5}
+
+/* BUTTONS */
+.btn{background:#1f3864;border:1px solid #4472c4;color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:11.5px;font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:.5px;transition:all .15s}
+.btn:hover{background:#2a4a87;border-color:var(--accent)}
+.btn.active{background:rgba(78,165,255,.2);border-color:var(--accent);color:var(--accent)}
+.ctrl-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+/* PERF BARS */
+.perf-bar{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.perf-label{font-size:11px;color:var(--text2);width:180px;flex-shrink:0}
+.perf-track{flex:1;height:6px;background:rgba(26,48,80,.8);border-radius:3px;overflow:hidden}
+.perf-fill{height:100%;border-radius:3px;transition:width .5s ease}
+.perf-fill.ok{background:linear-gradient(90deg,var(--ok),#76ff03)}
+.perf-fill.warn{background:linear-gradient(90deg,var(--warn),var(--accent3))}
+.perf-fill.bad{background:linear-gradient(90deg,var(--bad),#ff6d00)}
+.perf-val{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--accent);width:52px;text-align:right}
+
+.divider{height:1px;background:var(--border);margin:12px 0}
+.section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.section-hdr h2{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;color:var(--text);letter-spacing:1.8px;text-transform:uppercase}
+.section-hdr .meta{font-size:10.5px;color:var(--muted);font-family:'Share Tech Mono',monospace}
+
+select.sel,input.sel{background:var(--bg-card2);border:1px solid var(--border);color:var(--text);font-family:'Exo 2',sans-serif;font-size:12px;padding:6px 10px;border-radius:4px;width:100%;cursor:pointer}
+select.sel:focus{outline:none;border-color:var(--accent)}
+
+footer{padding:10px 16px;color:var(--muted);font-size:10.5px;text-align:center;border-top:1px solid var(--border);margin-top:14px}
+
+.legend-row{display:flex;gap:14px;flex-wrap:wrap;font-size:10.5px;color:var(--text2);padding:6px 10px;background:rgba(10,17,31,.5);border-radius:4px;margin-top:6px}
+.legend-row .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+
+.mb-8{margin-bottom:8px}.mb-12{margin-bottom:12px}.mb-16{margin-bottom:16px}
+.text-xs{font-size:10px}.text-sm{font-size:11px}
+.text-accent{color:var(--accent)}.text-ok{color:var(--ok)}.text-warn{color:var(--warn)}.text-bad{color:var(--bad)}.text-muted{color:var(--muted)}
+.text-mono{font-family:'Share Tech Mono',monospace}
+
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--bg-deep)}
+::-webkit-scrollbar-thumb{background:var(--border-glow);border-radius:4px}
+
+@media(max-width:1100px){
+  .sim-wrap{grid-template-columns:1fr}
+  .grid-4,.grid-3,.grid-2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-logo">
+    <div class="logo-badge">GDU<br>SIM v3</div>
+    <div class="header-title">
+      <h1>Gas Dehydration Unit — Interactive Operating Simulator</h1>
+      <p>Su Tu Trang Phase 2B · ST-CGF Platform · MEC-021 Package · FHE / AXENS · PVEP-CUU LONG &amp; PTSC M&amp;C · Doc 2021-4525-9M-0070 Rev.1B1</p>
+    </div>
+  </div>
+  <div class="header-meta">
+    <div class="status-pill"><div class="dot"></div>SIM LIVE</div>
+    <div>
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="doc-ref">1×100% TEG TRAIN · DUAL LP/HP MODE</div>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="showTab('sim')" id="tab-sim">◉ Simulator</div>
+  <div class="tab" onclick="showTab('dash')" id="tab-dash">📊 Dashboard</div>
+  <div class="tab" onclick="showTab('hmb')" id="tab-hmb">≡ Heat &amp; Mass Balance</div>
+  <div class="tab" onclick="showTab('cases')" id="tab-cases">⊞ Operating Cases</div>
+  <div class="tab" onclick="showTab('equip')" id="tab-equip">□ Equipment Register</div>
+  <div class="tab" onclick="showTab('alarm')" id="tab-alarm">⚠ Alarms &amp; KPI</div>
+  <div class="tab" onclick="showTab('basis')" id="tab-basis">Σ Design Basis &amp; Codes</div>
+</div>
+
+<div class="main">
+
+<!-- ═══ SIMULATOR TAB ═══ -->
+<div class="section active" id="section-sim">
+  <div class="section-hdr">
+    <h2>Live TEG Dehydration Process Simulator</h2>
+    <div class="meta">Animated P&amp;ID · Adjust sliders / pick a case · Streams, duties &amp; alarms recalculate in real time</div>
+  </div>
+
+  <div class="sim-wrap">
+
+    <!-- LEFT: OPERATOR CONTROLS -->
+    <div class="panel">
+      <h3>① Operator Controls</h3>
+
+      <div class="section-title">Operating Case</div>
+      <div class="ctrl">
+        <select class="sel" id="caseSel" onchange="loadCase()">
+          <option value="3A">Case 3A ★ — Max Condensate / LP (150.12 MMscfd, 118 barg)</option>
+          <option value="3B">Case 3B ★ — Max Condensate / HP (154.0 MMscfd, 150.1 barg)</option>
+          <option value="1A">Case 1A — Early Yr / LP (167 MMscfd, 118 barg)</option>
+          <option value="1B">Case 1B — Early Yr / HP (167 MMscfd, 150.1 barg)</option>
+          <option value="2A">Case 2A — With CGF / LP (177 MMscfd, 118 barg)</option>
+          <option value="2B">Case 2B — With CGF / HP (176 MMscfd, 150.1 barg)</option>
+          <option value="4A">Case 4A — Late Yr HP / LP Export (150 MMscfd)</option>
+          <option value="4B">Case 4B — Late Yr HP / HP Export (150 MMscfd)</option>
+          <option value="5A">Case 5A — Late Yr LP / LP Export (127 MMscfd)</option>
+          <option value="5B">Case 5B — Late Yr LP / HP Export (126 MMscfd)</option>
+          <option value="design">Design — 165.2 MMscfd (Case 3A + 10% margin)</option>
+          <option value="turndown">Turndown 20% — 33 MMscfd (min per NOTE 11)</option>
+          <option value="upset">Upset — high P/T + low TEG purity</option>
+        </select>
+      </div>
+
+      <div class="section-title">Feed Gas</div>
+      <div class="ctrl">
+        <label>Feed flow (MMscfd)<span class="v" id="v_Q">150.12</span></label>
+        <input type="range" id="Q" min="33" max="180" step="0.5" value="150.12">
+      </div>
+      <div class="ctrl">
+        <label>Contactor press. (barg)<span class="v" id="v_P">118</span></label>
+        <input type="range" id="P" min="80" max="175" step="1" value="118">
+      </div>
+      <div class="ctrl">
+        <label>Inlet temperature (°C)<span class="v" id="v_T">40</span></label>
+        <input type="range" id="T" min="30" max="55" step="0.5" value="40">
+      </div>
+      <div class="ctrl">
+        <label>Inlet water content (lb/MMscf)<span class="v" id="v_W">40.6</span></label>
+        <input type="range" id="W" min="20" max="60" step="0.1" value="40.6">
+      </div>
+
+      <div class="section-title">TEG Regeneration</div>
+      <div class="ctrl">
+        <label>TEG circulation (m³/h)<span class="v" id="v_Lt">3.18</span></label>
+        <input type="range" id="Lt" min="1.5" max="6.0" step="0.02" value="3.18">
+      </div>
+      <div class="ctrl">
+        <label>Lean TEG purity (wt %)<span class="v" id="v_x">99.51</span></label>
+        <input type="range" id="x" min="98.5" max="99.95" step="0.01" value="99.51">
+      </div>
+      <div class="ctrl">
+        <label>Reboiler set-point (°C)<span class="v" id="v_Tr">200.5</span></label>
+        <input type="range" id="Tr" min="185" max="210" step="0.5" value="200.5">
+      </div>
+      <div class="ctrl">
+        <label>Stripping gas (Sm³/m³ TEG)<span class="v" id="v_sg">0.0</span></label>
+        <input type="range" id="sg" min="0" max="5" step="0.1" value="0">
+      </div>
+
+      <div class="section-title">Preset Quick-Load</div>
+      <div class="ctrl-row">
+        <button class="btn" onclick="preset('design')">Design</button>
+        <button class="btn" onclick="preset('3A')">Case 3A</button>
+        <button class="btn" onclick="preset('3B')">Case 3B</button>
+        <button class="btn" onclick="preset('turndown')">Turndown</button>
+        <button class="btn" onclick="preset('upset')">Upset</button>
+      </div>
+
+      <div class="note">
+        Dual-mode operation: LP ≈ 118 barg (low export), HP ≈ 150.1 barg (high export). Design margin ≈ +10 % on operating flow. Animation speed scales with live gas &amp; liquid flow.
+      </div>
+    </div>
+
+    <!-- CENTER: ANIMATED SVG P&ID -->
+    <div class="panel" style="padding:6px">
+      <div class="svg-wrap">
+        <svg id="pid" viewBox="0 0 1180 760">
+          <defs>
+            <marker id="arr-gas" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7bc8ff"/></marker>
+            <marker id="arr-dry" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a6d5ff"/></marker>
+            <marker id="arr-rich" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c9902d"/></marker>
+            <marker id="arr-lean" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffb347"/></marker>
+            <marker id="arr-vent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#cfe9ff"/></marker>
+            <marker id="arr-flare" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d4a373"/></marker>
+            <linearGradient id="bed-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#5b7dbf" stop-opacity=".55"/>
+              <stop offset="100%" stop-color="#3b5998" stop-opacity=".55"/>
+            </linearGradient>
+            <radialGradient id="heater-glow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffd23f"/>
+              <stop offset="60%" stop-color="#ff8c42"/>
+              <stop offset="100%" stop-color="#ff3b30"/>
+            </radialGradient>
+            <linearGradient id="liq-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#c9902d"/>
+              <stop offset="100%" stop-color="#8b5a2b"/>
+            </linearGradient>
+            <linearGradient id="leanliq-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffd68a"/>
+              <stop offset="100%" stop-color="#cc8833"/>
+            </linearGradient>
+          </defs>
+
+          <!-- TITLE -->
+          <rect x="0" y="0" width="1180" height="44" fill="#0a1628"/>
+          <text x="590" y="20" text-anchor="middle" fill="#e6ecf7" font-size="14" font-weight="700" font-family="'Rajdhani',sans-serif" letter-spacing="1.5">STTP2B MEC-021 · GAS DEHYDRATION PACKAGE · ANIMATED P&amp;ID</text>
+          <text x="590" y="36" text-anchor="middle" class="tag-txt" font-size="10.5">Wet feed → MAF-2401 Contactor → MAD-2415 Coalescer → Dry export · Rich TEG → MBD-4710 Flash → MAJ-4711/4712 Filters → HBG-4715/4714 HX → ZBE-4717 Still → BBC-4718 Reboiler → MBD-4720 Surge → PBE-4713A/B Pump → back to Contactor</text>
+
+          <!-- ═══ MAF-2401 CONTACTOR (left, tall) ═══ -->
+          <g id="contactor">
+            <rect x="70" y="90" width="110" height="430" rx="12" class="vessel"/>
+            <ellipse cx="125" cy="90" rx="55" ry="20" class="vessel-cap"/>
+            <ellipse cx="125" cy="520" rx="55" ry="20" class="vessel-cap"/>
+            <!-- structured packing bed -->
+            <rect x="80" y="180" width="90" height="240" fill="url(#bed-grad)"/>
+            <!-- packing horizontal lines -->
+            <line x1="80" y1="205" x2="170" y2="205" stroke="#8ab4ff" stroke-width=".6" opacity=".4"/>
+            <line x1="80" y1="240" x2="170" y2="240" stroke="#8ab4ff" stroke-width=".6" opacity=".4"/>
+            <line x1="80" y1="275" x2="170" y2="275" stroke="#8ab4ff" stroke-width=".6" opacity=".4"/>
+            <line x1="80" y1="310" x2="170" y2="310" stroke="#8ab4ff" stroke-width=".6" opacity=".4"/>
+            <line x1="80" y1="350" x2="170" y2="350" stroke="#8ab4ff" stroke-width=".6" opacity=".4"/>
+            <line x1="80" y1="390" x2="170" y2="390" stroke="#8ab4ff" stroke-width=".6" opacity=".4"/>
+            <!-- TEG distributor at top of packing -->
+            <rect x="80" y="165" width="90" height="6" fill="#cfe9ff" opacity=".8"/>
+            <!-- Demister at top (gas out) -->
+            <rect x="80" y="140" width="90" height="12" fill="#8aa0c7" opacity=".55"/>
+            <text x="125" y="148" text-anchor="middle" fill="#fff" font-size="8" opacity=".7">demister</text>
+            <!-- Integrated scrubber in lower section -->
+            <rect x="80" y="440" width="90" height="70" fill="#0f1a2e" opacity=".5"/>
+            <rect x="80" y="444" width="90" height="4" fill="#8aa0c7" opacity=".4"/>
+            <text x="125" y="480" text-anchor="middle" fill="#7ab0d0" font-size="8">Integrated</text>
+            <text x="125" y="490" text-anchor="middle" fill="#7ab0d0" font-size="8">Scrubber</text>
+            <!-- bottom rich TEG pool -->
+            <rect x="80" y="485" width="90" height="28" fill="url(#liq-grad)" opacity=".9" id="contactor-liq"/>
+            <!-- labels -->
+            <text x="125" y="74" text-anchor="middle" class="tag-eq">MAF-2401</text>
+            <text x="125" y="534" text-anchor="middle" class="tag-txt">Glycol Contactor (ID 1.4 m × ≥12 m TT, Struct. packing VTC)</text>
+            <!-- nozzle IDs -->
+            <text x="52" y="154" class="tag-txt" font-size="9">N2↑</text>
+            <text x="52" y="175" class="tag-txt" font-size="9">N3↓</text>
+            <text x="190" y="425" class="tag-txt" font-size="9">N4↑</text>
+            <text x="52" y="500" class="tag-txt" font-size="9">N1→</text>
+          </g>
+
+          <!-- ═══ MAD-2415 COALESCER (right of contactor) ═══ -->
+          <g id="coalescer">
+            <rect x="240" y="130" width="100" height="50" rx="10" class="vessel"/>
+            <circle cx="257" cy="155" r="5" fill="#8aa0c7" opacity=".55"/>
+            <circle cx="273" cy="155" r="5" fill="#8aa0c7" opacity=".55"/>
+            <circle cx="289" cy="155" r="5" fill="#8aa0c7" opacity=".55"/>
+            <circle cx="305" cy="155" r="5" fill="#8aa0c7" opacity=".55"/>
+            <circle cx="321" cy="155" r="5" fill="#8aa0c7" opacity=".55"/>
+            <text x="290" y="120" text-anchor="middle" class="tag-eq">MAD-2415</text>
+            <text x="290" y="196" text-anchor="middle" class="tag-txt">Dehydrated Gas Coalescer (≥99% of ≥5 µm)</text>
+          </g>
+
+          <!-- ═══ MBD-4710 FLASH VESSEL ═══ -->
+          <g id="flash">
+            <rect x="255" y="470" width="135" height="56" rx="14" class="vessel"/>
+            <rect x="262" y="500" width="122" height="22" fill="url(#liq-grad)" opacity=".9" id="flash-liq"/>
+            <!-- boot for HC condensate -->
+            <rect x="315" y="522" width="22" height="18" fill="#8b5a2b"/>
+            <text x="325" y="462" text-anchor="middle" class="tag-eq">MBD-4710</text>
+            <text x="325" y="556" text-anchor="middle" class="tag-txt">Flash Vessel · 4 barg · 30 min res.</text>
+          </g>
+
+          <!-- ═══ MAJ-4711 A/B FILTERS + MAJ-4712 CARBON ═══ -->
+          <g id="filters">
+            <rect x="420" y="465" width="26" height="70" rx="4" class="vessel"/>
+            <rect x="455" y="465" width="26" height="70" rx="4" class="vessel"/>
+            <rect x="495" y="465" width="30" height="70" rx="4" class="vessel"/>
+            <text x="433" y="458" text-anchor="middle" class="tag-txt" font-size="9">MAJ-4711A</text>
+            <text x="468" y="458" text-anchor="middle" class="tag-txt" font-size="9">MAJ-4711B</text>
+            <text x="510" y="458" text-anchor="middle" class="tag-txt" font-size="9">MAJ-4712</text>
+            <text x="472" y="548" text-anchor="middle" class="tag-txt">Particle (2×100 %) + Activated Carbon</text>
+          </g>
+
+          <!-- ═══ HBG-4715 COLD L/R HX ═══ -->
+          <g id="hx-cold">
+            <rect x="555" y="475" width="85" height="35" rx="4" class="vessel"/>
+            <line x1="555" y1="491" x2="640" y2="491" stroke="#ffb347" stroke-width="1.6" opacity=".7"/>
+            <line x1="555" y1="496" x2="640" y2="496" stroke="#c9902d" stroke-width="1.6" opacity=".7"/>
+            <text x="597" y="468" text-anchor="middle" class="tag-eq">HBG-4715</text>
+            <text x="597" y="525" text-anchor="middle" class="tag-txt">Cold L/R HX (ΔT≥8°C)</text>
+          </g>
+
+          <!-- ═══ HBG-4714 HOT L/R HX ═══ -->
+          <g id="hx-hot">
+            <rect x="660" y="330" width="85" height="35" rx="4" class="vessel-hot"/>
+            <line x1="660" y1="346" x2="745" y2="346" stroke="#ff6b35" stroke-width="1.6" opacity=".8"/>
+            <line x1="660" y1="351" x2="745" y2="351" stroke="#c9902d" stroke-width="1.6" opacity=".8"/>
+            <text x="702" y="322" text-anchor="middle" class="tag-eq">HBG-4714</text>
+            <text x="702" y="382" text-anchor="middle" class="tag-txt">Hot L/R HX</text>
+          </g>
+
+          <!-- ═══ ZBE-4717 STILL COLUMN + HBG-4719 REFLUX CONDENSER ═══ -->
+          <g id="still">
+            <rect x="780" y="150" width="55" height="225" rx="8" class="vessel"/>
+            <ellipse cx="807.5" cy="150" rx="28" ry="12" class="vessel-cap"/>
+            <rect x="788" y="190" width="39" height="170" fill="url(#bed-grad)"/>
+            <!-- packing lines -->
+            <line x1="788" y1="215" x2="827" y2="215" stroke="#8ab4ff" stroke-width=".5" opacity=".4"/>
+            <line x1="788" y1="250" x2="827" y2="250" stroke="#8ab4ff" stroke-width=".5" opacity=".4"/>
+            <line x1="788" y1="290" x2="827" y2="290" stroke="#8ab4ff" stroke-width=".5" opacity=".4"/>
+            <line x1="788" y1="325" x2="827" y2="325" stroke="#8ab4ff" stroke-width=".5" opacity=".4"/>
+            <text x="807" y="138" text-anchor="middle" class="tag-eq">ZBE-4717</text>
+            <text x="807" y="390" text-anchor="middle" class="tag-txt">Still Column (atm.)</text>
+
+            <!-- Reflux condenser HBG-4719 -->
+            <rect x="860" y="110" width="58" height="42" rx="4" class="vessel"/>
+            <path d="M866 118 Q870 126 874 118 Q878 126 882 118 Q886 126 890 118 Q894 126 898 118 Q902 126 906 118 Q910 126 914 118" stroke="#4ea5ff" stroke-width="1.2" fill="none" opacity=".8"/>
+            <text x="889" y="103" text-anchor="middle" class="tag-eq" font-size="10">HBG-4719</text>
+            <text x="889" y="164" text-anchor="middle" class="tag-txt">Reflux Condenser</text>
+
+            <!-- Stripping column ZBE-4716 (optional) -->
+            <rect x="740" y="195" width="32" height="160" rx="6" class="vessel" opacity=".55"/>
+            <text x="756" y="188" text-anchor="middle" class="tag-txt" font-size="9">ZBE-4716</text>
+            <text x="756" y="365" text-anchor="middle" class="tag-txt" font-size="9">Stripping (opt.)</text>
+          </g>
+
+          <!-- ═══ BBC-4718 REBOILER + HAP-4718A/B HEATERS ═══ -->
+          <g id="reboiler">
+            <rect x="750" y="430" width="195" height="75" rx="14" class="vessel-hot"/>
+            <rect x="756" y="465" width="183" height="34" fill="url(#leanliq-grad)" opacity=".95" id="reboil-liq"/>
+            <!-- Heater element A -->
+            <rect x="770" y="470" width="78" height="10" rx="3" fill="url(#heater-glow)" id="heaterA"/>
+            <!-- Heater element B -->
+            <rect x="855" y="470" width="78" height="10" rx="3" fill="url(#heater-glow)" id="heaterB"/>
+            <text x="809" y="464" text-anchor="middle" class="tag-txt" font-size="9">HAP-4718A</text>
+            <text x="894" y="464" text-anchor="middle" class="tag-txt" font-size="9">HAP-4718B</text>
+            <text x="847" y="422" text-anchor="middle" class="tag-eq">BBC-4718 · Electric Reboiler</text>
+            <text x="847" y="525" text-anchor="middle" class="tag-txt">2×50 % elec. heaters · atm. press · ≤19 kW/m² heat flux</text>
+          </g>
+
+          <!-- ═══ MBD-4720 SURGE DRUM ═══ -->
+          <g id="surge">
+            <rect x="980" y="440" width="140" height="60" rx="14" class="vessel"/>
+            <rect x="988" y="470" width="124" height="24" fill="url(#leanliq-grad)" opacity=".9" id="surge-liq"/>
+            <text x="1050" y="432" text-anchor="middle" class="tag-eq">MBD-4720</text>
+            <text x="1050" y="516" text-anchor="middle" class="tag-txt">Surge Drum (2-wk hold-up)</text>
+          </g>
+
+          <!-- ═══ PBE-4713 A/B PUMPS ═══ -->
+          <g id="pumps">
+            <circle cx="1010" cy="600" r="20" class="vessel"/>
+            <circle cx="1010" cy="600" r="10" fill="none" stroke="#b44fff" stroke-width="1.2" opacity=".6"/>
+            <circle cx="1060" cy="600" r="20" class="vessel"/>
+            <circle cx="1060" cy="600" r="10" fill="none" stroke="#b44fff" stroke-width="1.2" opacity=".6"/>
+            <text x="1010" y="604" text-anchor="middle" fill="#e6ecf7" font-size="11" font-weight="700">A</text>
+            <text x="1060" y="604" text-anchor="middle" fill="#e6ecf7" font-size="11" font-weight="700">B</text>
+            <text x="1035" y="574" text-anchor="middle" class="tag-eq">PBE-4713 A/B</text>
+            <text x="1035" y="640" text-anchor="middle" class="tag-txt">Glycol Recirc. Pump (2×100 % API 674)</text>
+          </g>
+
+          <!-- ═══ HBG-4721 GLYCOL COOLER ═══ -->
+          <g id="cooler">
+            <rect x="890" y="575" width="75" height="30" rx="4" class="vessel"/>
+            <line x1="890" y1="588" x2="965" y2="588" stroke="#7bc8ff" stroke-width="1.6" opacity=".7"/>
+            <line x1="890" y1="593" x2="965" y2="593" stroke="#ffb347" stroke-width="1.6" opacity=".7"/>
+            <text x="927" y="568" text-anchor="middle" class="tag-eq" font-size="10">HBG-4721</text>
+            <text x="927" y="620" text-anchor="middle" class="tag-txt" font-size="9.5">Glycol Cooler (CW)</text>
+          </g>
+
+          <!-- ═══ PIPING ═══ -->
+          <!-- Wet feed in -->
+          <path d="M20 505 L70 505" class="pipe gas" marker-end="url(#arr-gas)"/>
+          <text x="22" y="496" class="tag-txt">Wet feed S-01</text>
+          <text x="22" y="525" class="tag-val" id="val-feed">150.1 MMscfd</text>
+
+          <!-- Contactor top gas out → coalescer -->
+          <path d="M125 90 L125 65 L240 65 L240 135 L240 155" class="pipe dry" fill="none"/>
+          <path d="M240 155 L240 155" class="pipe dry" marker-end="url(#arr-dry)"/>
+
+          <!-- Coalescer gas out to export -->
+          <path d="M340 155 L440 155 L440 48 L1140 48" class="pipe dry" marker-end="url(#arr-dry)"/>
+          <text x="460" y="40" class="tag-txt">S-03 Dehydrated Gas → NCS-2 Export</text>
+          <text x="460" y="66" class="tag-ok" id="val-dry">−13 °C dp · 1.72 lb/MMscf</text>
+
+          <!-- Contactor rich TEG out → Flash -->
+          <path d="M180 508 L255 498" class="pipe rich" marker-end="url(#arr-rich)"/>
+          <text x="182" y="525" class="tag-txt">S-05</text>
+
+          <!-- Flash gas out top (to LP flare) -->
+          <path d="M325 470 L325 400 L280 400" class="pipe flare" marker-end="url(#arr-flare)"/>
+          <text x="230" y="392" class="tag-txt">S-07 Flash gas</text>
+          <text x="230" y="412" class="tag-txt">→ LP Flare</text>
+
+          <!-- Flash → Filters -->
+          <path d="M390 498 L420 498" class="pipe rich" marker-end="url(#arr-rich)"/>
+          <path d="M446 498 L455 498" class="pipe rich" marker-end="url(#arr-rich)"/>
+          <path d="M481 498 L495 498" class="pipe rich" marker-end="url(#arr-rich)"/>
+
+          <!-- Filters → Cold HX -->
+          <path d="M525 498 L555 492" class="pipe rich" marker-end="url(#arr-rich)"/>
+
+          <!-- Cold HX → Hot HX -->
+          <path d="M640 490 L660 490 L660 348" class="pipe rich"/>
+          <circle cx="660" cy="348" r="3" fill="#c9902d"/>
+
+          <!-- Hot HX → Still inlet (middle) -->
+          <path d="M745 348 L780 270" class="pipe rich" marker-end="url(#arr-rich)"/>
+          <text x="750" y="312" class="tag-txt">S-08 → Still</text>
+
+          <!-- Still bottom → Reboiler -->
+          <path d="M807 375 L807 400 L847 400 L847 430" class="pipe rich" marker-end="url(#arr-rich)"/>
+
+          <!-- Reboiler vapour up to still -->
+          <path d="M870 430 L870 405 L820 405 L820 375" class="pipe vent" marker-end="url(#arr-vent)"/>
+
+          <!-- Still overhead → Reflux condenser -->
+          <path d="M835 168 L860 132" class="pipe vent" marker-end="url(#arr-vent)"/>
+          <!-- Reflux water vent to flare -->
+          <path d="M918 125 L960 125 L960 70 L1140 70" class="pipe flare" marker-end="url(#arr-flare)"/>
+          <text x="980" y="62" class="tag-txt">S-10 Water vapour → Flare</text>
+          <!-- Reflux return back to still top -->
+          <path d="M889 152 L889 165 L835 165" class="pipe lean"/>
+
+          <!-- Reboiler → Surge drum -->
+          <path d="M945 468 L980 468" class="pipe lean" marker-end="url(#arr-lean)"/>
+          <text x="948" y="460" class="tag-txt">S-09</text>
+
+          <!-- Surge drum → Pumps (drop) -->
+          <path d="M1010 500 L1010 580" class="pipe lean"/>
+          <path d="M1060 500 L1060 580" class="pipe lean"/>
+
+          <!-- Pumps → Cooler -->
+          <path d="M1010 620 L1010 660 L940 660 L940 605" class="pipe lean" marker-end="url(#arr-lean)"/>
+          <path d="M1060 620 L1060 660 L940 660" class="pipe lean" opacity=".6"/>
+
+          <!-- Cooler → Cross HX (hot side input) - long return line -->
+          <path d="M890 590 L870 590 L870 500 L640 500" class="pipe lean"/>
+          <!-- Cold HX lean hot side out → Hot HX lean side -->
+          <path d="M555 500 L555 345 L660 345" class="pipe lean"/>
+          <!-- Hot HX → back up to contactor top nozzle N3 -->
+          <path d="M745 340 L680 340 L680 100 L125 100" class="pipe lean" marker-end="url(#arr-lean)"/>
+          <text x="220" y="92" class="tag-txt">S-12 Lean TEG 99.5 wt%</text>
+
+          <!-- Stripping gas (optional) -->
+          <path d="M1100 660 L1100 470 L945 470" class="pipe gas" stroke-dasharray="3 3" marker-end="url(#arr-gas)" opacity=".6"/>
+          <text x="1085" y="668" class="tag-txt" font-size="9">Strip gas (opt.)</text>
+
+          <!-- ANIMATED FLOW DOTS GROUPS -->
+          <g id="anim-feed"></g>
+          <g id="anim-dry"></g>
+          <g id="anim-rich"></g>
+          <g id="anim-lean"></g>
+          <g id="anim-vent"></g>
+          <g id="anim-flare"></g>
+
+          <!-- LIVE VALUE LABELS -->
+          <text x="80" y="555" class="tag-val" id="val-P">118 barg</text>
+          <text x="80" y="570" class="tag-val" id="val-T">40 °C</text>
+          <text x="260" y="460" class="tag-val" id="val-rich">96.4 wt%</text>
+          <text x="260" y="547" class="tag-val" id="val-flash">4.2 barg</text>
+          <text x="750" y="418" class="tag-val" id="val-Tr">200.5 °C</text>
+          <text x="750" y="434" class="tag-val" id="val-duty">247 kW</text>
+          <text x="990" y="440" class="tag-val" id="val-lean">99.51 wt%</text>
+          <text x="1010" y="550" class="tag-val" id="val-flow">3.18 m³/h</text>
+
+          <!-- LEGEND -->
+          <g transform="translate(10,720)">
+            <rect x="0" y="0" width="1160" height="30" fill="#0d1a33" stroke="#1f3864" rx="4"/>
+            <circle cx="18" cy="15" r="4" fill="#7bc8ff"/><text x="28" y="19" class="tag-txt" fill="#e6ecf7">Wet gas</text>
+            <circle cx="102" cy="15" r="4" fill="#a6d5ff"/><text x="112" y="19" class="tag-txt" fill="#e6ecf7">Dehydrated gas</text>
+            <circle cx="220" cy="15" r="4" fill="#ffb347"/><text x="230" y="19" class="tag-txt" fill="#e6ecf7">Lean TEG ≥99.5 wt%</text>
+            <circle cx="362" cy="15" r="4" fill="#c9902d"/><text x="372" y="19" class="tag-txt" fill="#e6ecf7">Rich TEG ~96 wt%</text>
+            <circle cx="492" cy="15" r="4" fill="#cfe9ff"/><text x="502" y="19" class="tag-txt" fill="#e6ecf7">Water vapour / strip gas</text>
+            <circle cx="660" cy="15" r="4" fill="#d4a373"/><text x="670" y="19" class="tag-txt" fill="#e6ecf7">To flare</text>
+            <circle cx="740" cy="15" r="4" fill="#ff6a3d"/><text x="750" y="19" class="tag-txt" fill="#e6ecf7">Electric heat</text>
+            <text x="870" y="19" class="tag-txt" fill="#7ab0d0">Arrows = flow direction · Dots = animated flow (speed ∝ rate)</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- RIGHT: LIVE CALCULATIONS -->
+    <div class="panel">
+      <h3>② Live Calculations</h3>
+
+      <div class="section-title">Process Performance</div>
+      <div class="kv">
+        <div>Water in feed</div><div id="c_win">—</div>
+        <div>Water removed</div><div id="c_wrem">—</div>
+        <div>Outlet water content</div><div id="c_wout">—</div>
+        <div>Dew-point @70 barg</div><div id="c_dp">—</div>
+        <div>Dehydration efficiency</div><div id="c_eff">—</div>
+        <div>Rich TEG concentration</div><div id="c_xrich">—</div>
+        <div>Flooding approach</div><div id="c_flood">—</div>
+        <div>Contactor ΔP (est.)</div><div id="c_dpc">—</div>
+      </div>
+
+      <div class="section-title">Reboiler / Regen</div>
+      <div class="kv">
+        <div>Sensible duty (TEG)</div><div id="c_Qs">—</div>
+        <div>Latent duty (H₂O)</div><div id="c_Ql">—</div>
+        <div>Reflux + losses</div><div id="c_Qx">—</div>
+        <div>Total reboiler duty</div><div id="c_Qd">—</div>
+        <div>Heater load (each 50%)</div><div id="c_ha">—</div>
+        <div>Still top temp</div><div id="c_Ts">—</div>
+      </div>
+
+      <div class="section-title">Circulation / Pump</div>
+      <div class="kv">
+        <div>Circ ratio (L TEG/kg H₂O)</div><div id="c_r">—</div>
+        <div>Circ ratio (USgal/lb H₂O)</div><div id="c_rus">—</div>
+        <div>Pump flow (each)</div><div id="c_pf">—</div>
+        <div>Pump disch. press</div><div id="c_pd">—</div>
+        <div>Turndown (of design)</div><div id="c_td">—</div>
+        <div>TEG loss (est.)</div><div id="c_loss">—</div>
+      </div>
+
+      <div class="section-title">Status / Alarms</div>
+      <div id="alarms"></div>
+
+      <div class="note" style="margin-top:8px">
+        <b>Physics</b>: Campbell water-sat · Kremser efficiency f(lean purity, L/G, stages) · Souders–Brown flood v=K√((ρL−ρG)/ρG) · Heat balance Q=ṁCpΔT+ṁ<sub>H₂O</sub>λ+Q<sub>aux</sub> · Pump affinity f(flow)
+      </div>
+    </div>
+  </div>
+
+  <div class="legend-row" style="margin-top:10px">
+    <span><span class="dot" style="background:#7bc8ff"></span>Wet gas</span>
+    <span><span class="dot" style="background:#a6d5ff"></span>Dry export gas</span>
+    <span><span class="dot" style="background:#ffb347"></span>Lean TEG</span>
+    <span><span class="dot" style="background:#c9902d"></span>Rich TEG</span>
+    <span><span class="dot" style="background:#cfe9ff"></span>Vapour/strip gas</span>
+    <span><span class="dot" style="background:#d4a373"></span>Flare vent</span>
+    <span><span class="dot" style="background:#ff6a3d"></span>Electric heat</span>
+    <span class="text-muted">· Tag numbers per datasheet 2021-4525-9M-0070 Rev.1B1 / specification 2021-4524-1L-0004 Rev.1</span>
+  </div>
+</div>
+
+<!-- ═══ DASHBOARD TAB ═══ -->
+<div class="section" id="section-dash">
+  <div class="section-hdr">
+    <h2>Operations Dashboard</h2>
+    <div class="meta">CASE: <span id="dash-case-label">Case 3A ★ (DESIGN LP)</span> · 1×100% TRAIN</div>
+  </div>
+
+  <div class="grid-4 mb-12">
+    <div class="kpi"><div class="kpi-label">Gas Feed Rate</div><div class="kpi-value" id="kpi-flow">150.1</div><div class="kpi-unit">MMscfd</div><div class="kpi-delta">Design: 165.2 MMscfd</div></div>
+    <div class="kpi"><div class="kpi-label">Contactor Pressure</div><div class="kpi-value" id="kpi-press">118</div><div class="kpi-unit">barg</div><div class="kpi-delta">LP ≈118 / HP ≈150.1</div></div>
+    <div class="kpi"><div class="kpi-label">Outlet Water Content</div><div class="kpi-value ok" id="kpi-wc">1.72</div><div class="kpi-unit">lb/MMscf</div><div class="kpi-delta">Spec: ≤2.5 lb/MMscf</div></div>
+    <div class="kpi"><div class="kpi-label">Lean TEG Purity</div><div class="kpi-value ok" id="kpi-teg">99.51</div><div class="kpi-unit">wt%</div><div class="kpi-delta">Spec: ≥99.5 wt%</div></div>
+  </div>
+  <div class="grid-4 mb-12">
+    <div class="kpi"><div class="kpi-label">Water Dew Point</div><div class="kpi-value ok" id="kpi-wdp">−13.4</div><div class="kpi-unit">°C @ 70 barg</div><div class="kpi-delta">Spec: ≤−12 °C</div></div>
+    <div class="kpi"><div class="kpi-label">TEG Circulation</div><div class="kpi-value" id="kpi-circ">3.18</div><div class="kpi-unit">m³/h</div><div class="kpi-delta">Min: 25 L/kg H₂O</div></div>
+    <div class="kpi"><div class="kpi-label">Reboiler Duty</div><div class="kpi-value" id="kpi-reb">247</div><div class="kpi-unit">kW (est.)</div><div class="kpi-delta">Inst. 2×50 % HAP-4718</div></div>
+    <div class="kpi"><div class="kpi-label">TEG Losses</div><div class="kpi-value ok" id="kpi-loss">0.21</div><div class="kpi-unit">US gal/MMscf</div><div class="kpi-delta">Max: 0.25</div></div>
+  </div>
+
+  <div class="grid-2 mb-12">
+    <div class="card">
+      <div class="card-title">⚡ System Performance <span class="ctag">LIVE</span></div>
+      <div class="perf-bar"><div class="perf-label">Dehydration efficiency</div><div class="perf-track"><div class="perf-fill ok" id="pbar-dehy" style="width:96%"></div></div><div class="perf-val" id="pval-dehy">96 %</div></div>
+      <div class="perf-bar"><div class="perf-label">TEG purity (vs 99.5 floor)</div><div class="perf-track"><div class="perf-fill ok" id="pbar-teg" style="width:75%"></div></div><div class="perf-val" id="pval-teg">75 %</div></div>
+      <div class="perf-bar"><div class="perf-label">Contactor ΔP vs 0.9 bar</div><div class="perf-track"><div class="perf-fill ok" id="pbar-dp" style="width:78%"></div></div><div class="perf-val" id="pval-dp">78 %</div></div>
+      <div class="perf-bar"><div class="perf-label">Reboiler load (of design 260 kW)</div><div class="perf-track"><div class="perf-fill warn" id="pbar-reb" style="width:95%"></div></div><div class="perf-val" id="pval-reb">95 %</div></div>
+      <div class="perf-bar"><div class="perf-label">TEG loss vs 0.25 gal limit</div><div class="perf-track"><div class="perf-fill ok" id="pbar-loss" style="width:84%"></div></div><div class="perf-val" id="pval-loss">84 %</div></div>
+      <div class="perf-bar"><div class="perf-label">Flooding approach</div><div class="perf-track"><div class="perf-fill ok" id="pbar-flood" style="width:65%"></div></div><div class="perf-val" id="pval-flood">65 %</div></div>
+      <div class="divider"></div>
+      <div class="text-xs text-muted">Operating case <span class="text-accent" id="dash-case-sub">Case 3A — LP</span> · <span class="badge ok">● RUNNING</span> · <span class="badge info" id="dash-pmode">LP MODE</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 Key Temperatures &amp; Pressures</div>
+      <table class="data">
+        <thead><tr><th>Point</th><th>Tag</th><th>Value</th><th>Unit</th></tr></thead>
+        <tbody>
+          <tr><td class="lbl">Gas inlet to contactor</td><td class="text-xs">MAF-2401 N1</td><td class="val" id="dt-gT">40.0</td><td>°C</td></tr>
+          <tr><td class="lbl">Contactor oper. pressure</td><td class="text-xs">K1 PT</td><td class="val" id="dt-gP">118.0</td><td>barg</td></tr>
+          <tr><td class="lbl">Lean TEG to contactor</td><td class="text-xs">N3</td><td class="val" id="dt-leanT">45.2</td><td>°C</td></tr>
+          <tr><td class="lbl">Rich TEG ex contactor</td><td class="text-xs">N4</td><td class="val" id="dt-richT">53.7</td><td>°C</td></tr>
+          <tr><td class="lbl">Flash vessel pressure</td><td class="text-xs">MBD-4710</td><td class="val" id="dt-fP">4.2</td><td>barg</td></tr>
+          <tr><td class="lbl">Reboiler temperature</td><td class="text-xs">BBC-4718</td><td class="val" id="dt-rT">200.5</td><td>°C</td></tr>
+          <tr><td class="lbl">Still column top</td><td class="text-xs">ZBE-4717 top</td><td class="val" id="dt-sT">100.8</td><td>°C</td></tr>
+          <tr><td class="lbl">Glycol cooler outlet</td><td class="text-xs">HBG-4721</td><td class="val" id="dt-cT">42.0</td><td>°C</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">🔬 Outlet Gas Specification Compliance</div>
+      <table class="data">
+        <thead><tr><th>Parameter</th><th>Result</th><th>Limit</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="lbl">Water dew point @ 70 barg</td><td class="val ok" id="sp-wdp">−13.4 °C</td><td class="text-xs">≤ −12 °C</td><td><span class="badge ok" id="b-wdp">PASS</span></td></tr>
+          <tr><td class="lbl">Water content</td><td class="val ok" id="sp-wc">1.72 lb/MMscf</td><td class="text-xs">≤ 2.5</td><td><span class="badge ok" id="b-wc">PASS</span></td></tr>
+          <tr><td class="lbl">TEG lean conc.</td><td class="val ok" id="sp-teg">99.51 wt%</td><td class="text-xs">≥ 99.5</td><td><span class="badge ok" id="b-teg">PASS</span></td></tr>
+          <tr><td class="lbl">TEG glycol losses</td><td class="val ok" id="sp-loss">0.21 gal/MMscf</td><td class="text-xs">≤ 0.25</td><td><span class="badge ok" id="b-loss">PASS</span></td></tr>
+          <tr><td class="lbl">ΔP Contactor + Coalescer</td><td class="val ok" id="sp-dp">0.71 bar</td><td class="text-xs">≤ 0.9</td><td><span class="badge ok" id="b-dp">PASS</span></td></tr>
+          <tr><td class="lbl">Circ. rate L/kg H₂O</td><td class="val ok" id="sp-cr">26.4</td><td class="text-xs">≥ 25</td><td><span class="badge ok" id="b-cr">PASS</span></td></tr>
+          <tr><td class="lbl">Heat flux</td><td class="val ok" id="sp-flux">17.2 kW/m²</td><td class="text-xs">≤ 19</td><td><span class="badge ok" id="b-flux">PASS</span></td></tr>
+          <tr><td class="lbl">Reflux ratio (water)</td><td class="val ok">≥ 25 %</td><td class="text-xs">≥ 25 %</td><td><span class="badge ok">PASS</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚠ Active Alarm Summary</div>
+      <div id="alarm-summary"></div>
+      <div class="divider"></div>
+      <div class="text-xs text-muted">Active alarms: <span class="text-accent" id="alarm-count">0</span> · System: <span class="badge ok" id="sys-status">● NORMAL</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ HEAT & MASS BALANCE TAB ═══ -->
+<div class="section" id="section-hmb">
+  <div class="section-hdr">
+    <h2>Heat &amp; Mass Balance</h2>
+    <div class="meta">Basis: Case 3A (LP Design) · 150.12 MMscfd · 118 barg · 40 °C · ref. HMB Table from Process Datasheet</div>
+  </div>
+
+  <div class="card mb-12">
+    <div class="card-title">Stream Table (Live)</div>
+    <table class="data">
+      <thead><tr><th>Stream</th><th>Description</th><th>Flow</th><th>T (°C)</th><th>P (barg)</th><th>H₂O</th><th>TEG wt%</th></tr></thead>
+      <tbody id="hmb-tbody">
+        <tr><td class="val">S-01</td><td class="lbl">Wet gas inlet → MAF-2401</td><td class="val" id="h-s01-f">150.1 MMscfd</td><td class="val">40.0</td><td class="val" id="h-s01-p">118.0</td><td class="val" id="h-s01-w">40.6 lb/MMscf</td><td class="text-muted">—</td></tr>
+        <tr><td class="val">S-02</td><td class="lbl">Dry gas ex MAF-2401 → MAD-2415</td><td class="val" id="h-s02-f">149.9 MMscfd</td><td class="val">41.2</td><td class="val" id="h-s02-p">117.4</td><td class="val ok" id="h-s02-w">1.72 lb/MMscf</td><td class="text-muted">—</td></tr>
+        <tr><td class="val">S-03</td><td class="lbl">Dry gas ex MAD-2415 → Export</td><td class="val" id="h-s03-f">149.9 MMscfd</td><td class="val">41.0</td><td class="val" id="h-s03-p">117.3</td><td class="val ok" id="h-s03-w">1.72 lb/MMscf</td><td class="text-muted">—</td></tr>
+        <tr><td class="val">S-04</td><td class="lbl">Lean TEG ex PBE-4713 after HX</td><td class="val" id="h-s04-f">3.18 m³/h</td><td class="val">45.2</td><td class="val" id="h-s04-p">140.0</td><td class="text-muted">—</td><td class="val ok" id="h-s04-x">99.51</td></tr>
+        <tr><td class="val">S-05</td><td class="lbl">Rich TEG ex contactor → HX</td><td class="val" id="h-s05-f">3.22 m³/h</td><td class="val">53.7</td><td class="val" id="h-s05-p">118.0</td><td class="val" id="h-s05-w">~3.5 wt% H₂O</td><td class="val" id="h-s05-x">96.4</td></tr>
+        <tr><td class="val">S-06</td><td class="lbl">Rich TEG → MBD-4710 Flash</td><td class="val" id="h-s06-f">3.22 m³/h</td><td class="val">68.4</td><td class="val">4.2</td><td class="text-muted">—</td><td class="val">96.4</td></tr>
+        <tr><td class="val">S-07</td><td class="lbl">Flash gas → LP flare</td><td class="val" id="h-s07-f">0.012 MMscfd</td><td class="val">60.0</td><td class="val">4.2</td><td class="text-muted">—</td><td class="text-muted">—</td></tr>
+        <tr><td class="val">S-08</td><td class="lbl">Rich TEG after filters → Still</td><td class="val">3.22 m³/h</td><td class="val">148.0</td><td class="val">1.01</td><td class="text-muted">—</td><td class="val">96.4</td></tr>
+        <tr><td class="val">S-09</td><td class="lbl">Regenerated lean TEG ex reboiler</td><td class="val" id="h-s09-f">3.18 m³/h</td><td class="val" id="h-s09-T">200.5</td><td class="val">1.01</td><td class="text-muted">—</td><td class="val ok" id="h-s09-x">99.51</td></tr>
+        <tr><td class="val">S-10</td><td class="lbl">Still overhead water vapour → Flare</td><td class="val" id="h-s10-f">38.9 kg/h</td><td class="val">100.8</td><td class="val">1.01</td><td class="text-muted">—</td><td class="text-muted">—</td></tr>
+        <tr><td class="val">S-11</td><td class="lbl">Lean TEG after cooler → Pump suct.</td><td class="val">3.18 m³/h</td><td class="val">42.0</td><td class="val">1.01</td><td class="text-muted">—</td><td class="val ok">99.51</td></tr>
+        <tr><td class="val">S-12</td><td class="lbl">Lean TEG ex pump → to contactor</td><td class="val">3.18 m³/h</td><td class="val">42.5</td><td class="val">~140</td><td class="text-muted">—</td><td class="val ok">99.51</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-2 mb-12">
+    <div class="card">
+      <div class="card-title">Heat Balance (estimated)</div>
+      <table class="data">
+        <thead><tr><th>Equipment</th><th>Duty (kW)</th><th>Service</th></tr></thead>
+        <tbody>
+          <tr><td class="lbl">Reboiler BBC-4718</td><td class="val" id="hb-reb">247</td><td class="text-xs">Electric, atm., 2×50 % HAP-4718</td></tr>
+          <tr><td class="lbl">Hot L/R HX HBG-4714</td><td class="val" id="hb-hot">~68</td><td class="text-xs">S&amp;T, ΔT≥8 °C</td></tr>
+          <tr><td class="lbl">Cold L/R HX HBG-4715</td><td class="val" id="hb-cold">~42</td><td class="text-xs">S&amp;T, ΔT≥8 °C</td></tr>
+          <tr><td class="lbl">Reflux condenser HBG-4719</td><td class="val">~18</td><td class="text-xs">Coiled tube, air/CW</td></tr>
+          <tr><td class="lbl">Glycol cooler HBG-4721</td><td class="val" id="hb-gc">~95</td><td class="text-xs">S&amp;T, CW 35 °C / 60 °C</td></tr>
+          <tr><td class="lbl">Gas sensible cool in contactor</td><td class="val">~12</td><td class="text-xs">absorbed by gas</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Water Balance</div>
+      <table class="data">
+        <thead><tr><th>Parameter</th><th>Value</th><th>Unit</th></tr></thead>
+        <tbody>
+          <tr><td class="lbl">Water in inlet gas</td><td class="val" id="wb-in">6,095</td><td>lb/day</td></tr>
+          <tr><td class="lbl">Water in outlet gas</td><td class="val" id="wb-out">258</td><td>lb/day</td></tr>
+          <tr><td class="lbl">Water removed by TEG</td><td class="val" id="wb-abs">5,837</td><td>lb/day</td></tr>
+          <tr><td class="lbl">Water removed per hour</td><td class="val" id="wb-hr">110</td><td>kg/h</td></tr>
+          <tr><td class="lbl">Circ. ratio (L/kg H₂O)</td><td class="val ok" id="wb-ratio">26.4</td><td>L/kg</td></tr>
+          <tr><td class="lbl">Circ. ratio (USgal/lb)</td><td class="val" id="wb-rus">3.17</td><td>USgal/lb</td></tr>
+          <tr><td class="lbl">TEG make-up</td><td class="val">~0.21</td><td>USgal/MMscf</td></tr>
+          <tr><td class="lbl">Reflux ratio (water basis)</td><td class="val">~25</td><td>%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Inlet Gas Composition (reference — Case 3A basis, Datasheet 2021-4525-9M-0070)</div>
+    <div class="grid-3">
+      <table class="data"><thead><tr><th>Component</th><th>Mol %</th></tr></thead><tbody>
+        <tr><td class="lbl">Methane (C1)</td><td class="val">77.24</td></tr>
+        <tr><td class="lbl">Ethane (C2)</td><td class="val">6.48</td></tr>
+        <tr><td class="lbl">Propane (C3)</td><td class="val">3.62</td></tr>
+        <tr><td class="lbl">i-Butane</td><td class="val">0.72</td></tr>
+        <tr><td class="lbl">n-Butane</td><td class="val">1.04</td></tr>
+      </tbody></table>
+      <table class="data"><thead><tr><th>Component</th><th>Mol %</th></tr></thead><tbody>
+        <tr><td class="lbl">i-Pentane</td><td class="val">0.39</td></tr>
+        <tr><td class="lbl">n-Pentane</td><td class="val">0.37</td></tr>
+        <tr><td class="lbl">C6+</td><td class="val">1.42</td></tr>
+        <tr><td class="lbl">CO₂</td><td class="val">0.46</td></tr>
+        <tr><td class="lbl">N₂</td><td class="val">0.28</td></tr>
+      </tbody></table>
+      <table class="data"><thead><tr><th>Component</th><th>Mol %</th></tr></thead><tbody>
+        <tr><td class="lbl">Benzene (BTEX)</td><td class="val">0.10</td></tr>
+        <tr><td class="lbl">Toluene</td><td class="val">0.21</td></tr>
+        <tr><td class="lbl">Ethyl-Benzene + Xylene</td><td class="val">0.23</td></tr>
+        <tr><td class="lbl">H₂S (start-up)</td><td class="val">50 ppmv</td></tr>
+        <tr><td class="lbl">Hg (design)</td><td class="val">140 µg/Nm³</td></tr>
+      </tbody></table>
+    </div>
+    <div class="note mt-8">Max BTEX = 0.54 mol% total (NOTE 10). Vendor to normalize composition and advise design impact. H₂S peak = 50 ppmv during start-up upset (NACE MR-0175 applies).</div>
+  </div>
+</div>
+
+<!-- ═══ OPERATING CASES TAB ═══ -->
+<div class="section" id="section-cases">
+  <div class="section-hdr">
+    <h2>Operating Cases &amp; Turndown Matrix</h2>
+    <div class="meta">Source: Process Design Basis 2021-4500-9H-0007 Rev.1 · 10 HMB cases + turndown analysis</div>
+  </div>
+
+  <div class="card mb-12">
+    <div class="card-title">10-Case Summary — GDU Inlet Conditions</div>
+    <table class="data">
+      <thead><tr><th>Case</th><th>Description</th><th>Gas (MMscfd)</th><th>P (barg)</th><th>T (°C)</th><th>MW</th><th>H₂O in (lb/MMscf)</th><th>Mode</th></tr></thead>
+      <tbody>
+        <tr><td class="val">1A</td><td class="lbl">Early Year w/o CGF — LP export</td><td class="val">167</td><td class="val">118.0</td><td class="val">40.0</td><td>17.39</td><td>40.6</td><td><span class="badge info">LP</span></td></tr>
+        <tr><td class="val">1B</td><td class="lbl">Early Year w/o CGF — HP export</td><td class="val">167</td><td class="val">150.1</td><td class="val">40.0</td><td>17.56</td><td>46.1</td><td><span class="badge warn">HP</span></td></tr>
+        <tr><td class="val">2A</td><td class="lbl">Early Year with CGF — LP</td><td class="val">177</td><td class="val">118.0</td><td class="val">40.0</td><td>17.39</td><td>40.6</td><td><span class="badge info">LP</span></td></tr>
+        <tr><td class="val">2B</td><td class="lbl">Early Year with CGF — HP</td><td class="val">176</td><td class="val">150.1</td><td class="val">40.0</td><td>17.56</td><td>46.1</td><td><span class="badge warn">HP</span></td></tr>
+        <tr style="background:rgba(78,165,255,.06)"><td class="val text-accent">3A ★</td><td class="lbl">Max Condensate — LP (DESIGN)</td><td class="val">150.12</td><td class="val">118.0</td><td class="val">40.0</td><td>17.39</td><td>40.6</td><td><span class="badge info">LP</span></td></tr>
+        <tr style="background:rgba(78,165,255,.06)"><td class="val text-accent">3B ★</td><td class="lbl">Max Condensate — HP (DESIGN)</td><td class="val">154.0</td><td class="val">150.1</td><td class="val">40.0</td><td>17.56</td><td>46.1</td><td><span class="badge warn">HP</span></td></tr>
+        <tr><td class="val">4A</td><td class="lbl">Late Year HP wells — LP export</td><td class="val">~150</td><td class="val">118.0</td><td class="val">40.0</td><td>17.39</td><td>40.6</td><td><span class="badge info">LP</span></td></tr>
+        <tr><td class="val">4B</td><td class="lbl">Late Year HP wells — HP export</td><td class="val">~150</td><td class="val">150.1</td><td class="val">40.0</td><td>17.56</td><td>46.1</td><td><span class="badge warn">HP</span></td></tr>
+        <tr><td class="val">5A</td><td class="lbl">Late Year LP wells — LP export</td><td class="val">~127</td><td class="val">115.0</td><td class="val">40.0</td><td>17.20</td><td>38.0</td><td><span class="badge info">LP</span></td></tr>
+        <tr><td class="val">5B</td><td class="lbl">Late Year LP wells — HP export</td><td class="val">~126</td><td class="val">148.0</td><td class="val">40.0</td><td>17.30</td><td>42.0</td><td><span class="badge warn">HP</span></td></tr>
+      </tbody>
+    </table>
+    <div class="note mt-8">★ Cases 3A/3B are HMB design basis. Design flow = operating flow + 10 % engineering margin (NOTE 1). Design flow used for sizing = 165.2 MMscfd (Case 3A + 10 %).</div>
+  </div>
+
+  <div class="card mb-12">
+    <div class="card-title">Turndown Analysis (per NOTE 11 — Min 20 % of design)</div>
+    <table class="data">
+      <thead><tr><th>% of Design</th><th>Flow (MMscfd)</th><th>Press. (barg)</th><th>TEG circ (m³/h)</th><th>Est. H₂O out (lb/MMscf)</th><th>Reboiler (kW)</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td class="val">100 %</td><td>165.2</td><td>118–150</td><td class="val">~3.50</td><td class="val ok">~1.60</td><td>260</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">91 %</td><td>150.1</td><td>118.0</td><td class="val">3.18</td><td class="val ok">1.72</td><td>247</td><td><span class="badge ok">OPERATING</span></td></tr>
+        <tr><td class="val">80 %</td><td>132.0</td><td>115.0</td><td class="val">2.80</td><td class="val ok">1.90</td><td>218</td><td><span class="badge ok">OK</span></td></tr>
+        <tr><td class="val">60 %</td><td>99.0</td><td>110.0</td><td class="val">2.10</td><td class="val ok">2.10</td><td>168</td><td><span class="badge ok">OK</span></td></tr>
+        <tr><td class="val">40 %</td><td>66.0</td><td>100.0</td><td class="val">1.70</td><td class="val warn">2.30</td><td>132</td><td><span class="badge warn">CHECK</span></td></tr>
+        <tr><td class="val">20 % (MIN)</td><td>33.0</td><td>80.0</td><td class="val">1.50</td><td class="val warn">2.45</td><td>85</td><td><span class="badge warn">VERIFY w/ VENDOR</span></td></tr>
+      </tbody>
+    </table>
+    <div class="note mt-8">Vendor to confirm minimum turndown ratio and pump instability threshold. Two pressure modes (LP 118 barg / HP 150 barg) held independently.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Platform &amp; Sales Gas Design Basis</div>
+    <div class="grid-3">
+      <table class="data">
+        <thead><tr><th colspan="2">Platform — ST-CGF</th></tr></thead>
+        <tbody>
+          <tr><td class="lbl">Location</td><td class="val">Block 15-1, Cuu Long Basin, offshore Vietnam</td></tr>
+          <tr><td class="lbl">Water depth</td><td class="val">~56 m</td></tr>
+          <tr><td class="lbl">Distance from shore</td><td class="val">~60 km</td></tr>
+          <tr><td class="lbl">Total platform gas capacity</td><td class="val">292 MMscfd</td></tr>
+          <tr><td class="lbl">GDU export to NCS-2</td><td class="val">150 MMscfd nominal</td></tr>
+          <tr><td class="lbl">GDU design case</td><td class="val">165.2 MMscfd (Case 3A + 10 %)</td></tr>
+          <tr><td class="lbl">Design life</td><td class="val">20 years</td></tr>
+          <tr><td class="lbl">Area classification</td><td class="val">Zone 2 · IIA · T3</td></tr>
+        </tbody>
+      </table>
+      <table class="data">
+        <thead><tr><th colspan="2">Sales Gas Specification</th></tr></thead>
+        <tbody>
+          <tr><td class="lbl">Water dew point</td><td class="val">−10 °C @ 70 barg (sales)</td></tr>
+          <tr><td class="lbl">Water content</td><td class="val">≤ 2.5 lb/MMscf</td></tr>
+          <tr><td class="lbl">H₂S</td><td class="val">≤ 18 ppmv</td></tr>
+          <tr><td class="lbl">Mercury (Hg)</td><td class="val">≤ 82 µg/Nm³</td></tr>
+          <tr><td class="lbl">Total sulphur</td><td class="val">≤ 30 ppmv</td></tr>
+          <tr><td class="lbl">CO₂ + N₂</td><td class="val">≤ 2 mol%</td></tr>
+          <tr><td class="lbl">O₂</td><td class="val">≤ 7.5 ppmv</td></tr>
+          <tr><td class="lbl">GHV (min.)</td><td class="val">37 MJ/Sm³</td></tr>
+        </tbody>
+      </table>
+      <table class="data">
+        <thead><tr><th colspan="2">GDU Design Spec (vendor guarantee)</th></tr></thead>
+        <tbody>
+          <tr><td class="lbl">GDU outlet WDP</td><td class="val ok">−12 °C @ 70 barg</td></tr>
+          <tr><td class="lbl">GDU outlet WC</td><td class="val ok">≤ 2.5 lb/MMscf</td></tr>
+          <tr><td class="lbl">Lean TEG purity (min)</td><td class="val ok">99.5 wt%</td></tr>
+          <tr><td class="lbl">Min. TEG circ.</td><td class="val">25 L/kg H₂O removed</td></tr>
+          <tr><td class="lbl">Max ΔP (Cont+Coal)</td><td class="val">0.9 bar</td></tr>
+          <tr><td class="lbl">Max TEG loss</td><td class="val">0.25 USgal/MMscf</td></tr>
+          <tr><td class="lbl">Reflux ratio (water)</td><td class="val">≥ 25 %</td></tr>
+          <tr><td class="lbl">Coalescer removal</td><td class="val">≥99 % of ≥5 µm droplets</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note mt-8">GDU WDP (−12 °C) provides 2 °C margin over sales-gas spec (−10 °C). Per NOTE 12, water content of 2.5 lb/MMscf governs whichever is more stringent.</div>
+  </div>
+</div>
+
+<!-- ═══ EQUIPMENT REGISTER TAB ═══ -->
+<div class="section" id="section-equip">
+  <div class="section-hdr">
+    <h2>Equipment Register — GDU Package</h2>
+    <div class="meta">Per Specification 2021-4524-1L-0004 Rev.1 · Datasheet 2021-4525-9M-0070 Rev.1B1</div>
+  </div>
+
+  <div class="card mb-12">
+    <div class="card-title">Full Equipment List</div>
+    <table class="data">
+      <thead><tr><th>Tag</th><th>Equipment</th><th>Type</th><th>Config</th><th>Design P (barg)</th><th>Design T (°C)</th><th>Material</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td class="val">MAF-2401</td><td class="lbl">Glycol Contactor with integrated scrubber</td><td>Vertical vessel · structured packing (VTC)</td><td>1×100%</td><td class="val">175</td><td>−45/+65</td><td class="text-xs">LTCS (NACE)+3 mm CA + Int. coating</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">MAD-2415</td><td class="lbl">Dehydrated Gas Coalescer</td><td>Vertical vessel · coalescing elements</td><td>1×100%</td><td class="val">175</td><td>−45/+65</td><td class="text-xs">LTCS (NACE)+3 mm CA + Int. coating</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">ZZZ-4710</td><td class="lbl">Glycol Regeneration Package (single-lift skid)</td><td>Skid assembly</td><td>1×100%</td><td class="val">—</td><td>—</td><td class="text-xs">Various</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">BBC-4718</td><td class="lbl">Glycol Reboiler</td><td>Electric kettle (atm. press.)</td><td>1×100%</td><td class="val">Atm</td><td>≤210</td><td class="text-xs">CS + 316L internals</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">HAP-4718 A/B</td><td class="lbl">Glycol Reboiler Heater</td><td>Electric immersion elements</td><td>2×50 %</td><td class="val">Atm</td><td>≤210</td><td class="text-xs">Incoloy 800 (typical)</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">PBE-4713 A/B</td><td class="lbl">Glycol Recirculation Pump</td><td>Reciprocating · API 674</td><td>2×100 %</td><td class="val">175</td><td>−29/+100</td><td class="text-xs">SS316L wetted</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">HBG-4719</td><td class="lbl">Glycol Reflux Condenser</td><td>Coiled tube</td><td>1×100%</td><td class="val">Atm</td><td>≤120</td><td class="text-xs">SS316L</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">HBG-4715</td><td class="lbl">Cold Lean/Rich Glycol HX</td><td>Shell &amp; Tube · ΔT≥8 °C</td><td>1×100%</td><td class="val">175 / 10</td><td>−29/+100</td><td class="text-xs">CS shell, SS316L tubes</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">HBG-4714</td><td class="lbl">Hot Lean/Rich Glycol HX</td><td>Shell &amp; Tube · ΔT≥8 °C</td><td>1×100%</td><td class="val">10 / 10</td><td>≤220</td><td class="text-xs">CS shell, SS316L tubes</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">MBD-4710</td><td class="lbl">Glycol Flash Vessel</td><td>Horizontal · 30 min @ 50 % res.</td><td>1×100%</td><td class="val">16</td><td>−29/+120</td><td class="text-xs">CS + 3 mm CA</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">MAJ-4711 A/B</td><td class="lbl">Glycol Particle Filter</td><td>Filter vessel</td><td>2×100%</td><td class="val">16</td><td>−29/+100</td><td class="text-xs">CS + 3 mm CA</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">MAJ-4712</td><td class="lbl">Glycol Activated Carbon Filter</td><td>Filter vessel · carbon media</td><td>1×100%</td><td class="val">16</td><td>−29/+100</td><td class="text-xs">CS + 3 mm CA</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">ZBE-4717</td><td class="lbl">Glycol Still Column</td><td>Packed column, ≥25 % reflux</td><td>1×100%</td><td class="val">Atm</td><td>≤220</td><td class="text-xs">SS316L</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">ZBE-4716</td><td class="lbl">Glycol Stripping Column</td><td>Packed column (if required)</td><td>1×100%</td><td class="val">Atm</td><td>≤220</td><td class="text-xs">SS316L</td><td><span class="badge info">OPT'L</span></td></tr>
+        <tr><td class="val">MBD-4720</td><td class="lbl">Glycol Surge Drum</td><td>Horizontal · 2-wk hold-up (integrable with BBC-4718)</td><td>1×100%</td><td class="val">1.5</td><td>−29/+100</td><td class="text-xs">CS + 3 mm CA</td><td><span class="badge ok">DESIGN</span></td></tr>
+        <tr><td class="val">HBG-4721</td><td class="lbl">Glycol Cooler</td><td>Shell &amp; Tube · CW 35/60 °C</td><td>1×100%</td><td class="val">16 / 10</td><td>−29/+100</td><td class="text-xs">CS shell, SS316L tubes</td><td><span class="badge ok">DESIGN</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Mechanical / Process Design Standards</div>
+      <table class="data">
+        <tbody>
+          <tr><td class="lbl">Pressure vessels</td><td class="val">ASME VIII Div.1/Div.2 + TCVN 8366</td></tr>
+          <tr><td class="lbl">Heat exchangers</td><td class="val">TEMA Class R · API 660</td></tr>
+          <tr><td class="lbl">Pumps (reciprocating)</td><td class="val">API 674</td></tr>
+          <tr><td class="lbl">Piping</td><td class="val">ASME B31.3 / B31.4 · NORSOK L-002</td></tr>
+          <tr><td class="lbl">Electrical</td><td class="val">IEC / ATEX · Zone 2, IIA, T3</td></tr>
+          <tr><td class="lbl">Materials (sour service)</td><td class="val">NACE MR-0175 / ISO 15156</td></tr>
+          <tr><td class="lbl">Relief/Blowdown</td><td class="val">API 520/521/526 · API RP 14C/14E</td></tr>
+          <tr><td class="lbl">Instruments &amp; SIS</td><td class="val">ISA 84 / IEC 61511 (SIL-rated)</td></tr>
+          <tr><td class="lbl">Vietnamese certification</td><td class="val">VR (Vietnam Register)</td></tr>
+          <tr><td class="lbl">Noise</td><td class="val">≤ 85 dBA @ 1 m</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Vendor Scope of Supply (FHE)</div>
+      <table class="data">
+        <tbody>
+          <tr><td class="lbl">Process design &amp; calculations</td><td><span class="badge ok">VENDOR</span></td></tr>
+          <tr><td class="lbl">PFD &amp; P&amp;ID with control/SIF config</td><td><span class="badge ok">VENDOR</span></td></tr>
+          <tr><td class="lbl">All instrumentation &amp; controls</td><td><span class="badge ok">VENDOR</span></td></tr>
+          <tr><td class="lbl">Interconnecting piping &amp; valves</td><td><span class="badge ok">VENDOR</span></td></tr>
+          <tr><td class="lbl">PSV &amp; safety devices (API 520/526)</td><td><span class="badge ok">VENDOR</span></td></tr>
+          <tr><td class="lbl">Layout &amp; main dimensions</td><td><span class="badge ok">VENDOR</span></td></tr>
+          <tr><td class="lbl">Detailed HMB + performance guarantee</td><td><span class="badge ok">VENDOR</span></td></tr>
+          <tr><td class="lbl">3D model (.dgn or .stp)</td><td><span class="badge ok">VENDOR</span></td></tr>
+          <tr><td class="lbl">FAT + SAT</td><td><span class="badge ok">VENDOR</span></td></tr>
+          <tr><td class="lbl">First-fill TEG + chemicals</td><td><span class="badge info">OPT'L</span></td></tr>
+          <tr><td class="lbl">2-year operating spares (priced)</td><td><span class="badge info">OPT'L</span></td></tr>
+          <tr><td class="lbl">Start-up and commissioning support</td><td><span class="badge info">OPT'L</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ALARMS & KPI TAB ═══ -->
+<div class="section" id="section-alarm">
+  <div class="section-hdr">
+    <h2>Alarms, Trips &amp; KPI Monitoring</h2>
+    <div class="meta">Instrument setpoints per Process Datasheet (Level diagrams for MAF-2401 &amp; MAD-2415)</div>
+  </div>
+
+  <div class="grid-2 mb-12">
+    <div class="card">
+      <div class="card-title">Contactor Level Alarms — MAF-2401 (Upper compartment)</div>
+      <table class="data">
+        <thead><tr><th>Tag</th><th>Description</th><th>Set (mm)</th><th>Action</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="val text-xs">K5A/B LAHH</td><td class="lbl">Level High-High (upper)</td><td>600</td><td>Shutdown</td><td id="st-lahh-u"><span class="badge ok">NORMAL</span></td></tr>
+          <tr><td class="val text-xs">K5A/B LAH</td><td class="lbl">Level High (upper)</td><td>500</td><td>Alarm</td><td id="st-lah-u"><span class="badge ok">NORMAL</span></td></tr>
+          <tr><td class="val text-xs">K5A/B NLL</td><td class="lbl">Normal Liq. Level</td><td>400</td><td>Indication</td><td><span class="badge ok">ON TARGET</span></td></tr>
+          <tr><td class="val text-xs">K5A/B LAL</td><td class="lbl">Level Low (upper)</td><td>300</td><td>Alarm</td><td id="st-lal-u"><span class="badge ok">NORMAL</span></td></tr>
+          <tr><td class="val text-xs">K5A/B LALL</td><td class="lbl">Level Low-Low (upper)</td><td>200</td><td>Shutdown</td><td id="st-lall-u"><span class="badge ok">NORMAL</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Contactor Level Alarms — MAF-2401 (Lower / Scrubber)</div>
+      <table class="data">
+        <thead><tr><th>Tag</th><th>Description</th><th>Set (mm)</th><th>Action</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="val text-xs">K6A/B LAHH</td><td class="lbl">Level High-High (lower)</td><td>550</td><td>Shutdown</td><td><span class="badge ok">NORMAL</span></td></tr>
+          <tr><td class="val text-xs">K6A/B LAH</td><td class="lbl">Level High (lower)</td><td>450</td><td>Alarm</td><td><span class="badge ok">NORMAL</span></td></tr>
+          <tr><td class="lbl">NLL</td><td class="lbl">Normal Liq. Level</td><td>350</td><td>Indication</td><td><span class="badge ok">ON TARGET</span></td></tr>
+          <tr><td class="val text-xs">K6A/B LAL</td><td class="lbl">Level Low (lower)</td><td>250</td><td>Alarm</td><td><span class="badge ok">NORMAL</span></td></tr>
+          <tr><td class="val text-xs">K6A/B LALL</td><td class="lbl">Level Low-Low (lower)</td><td>150</td><td>Shutdown</td><td><span class="badge ok">NORMAL</span></td></tr>
+          <tr><td class="val text-xs">K7A/B</td><td class="lbl">Upper compartment trip</td><td>—</td><td>Trip</td><td><span class="badge ok">ARMED</span></td></tr>
+          <tr><td class="val text-xs">K8A/B</td><td class="lbl">Lower compartment trip</td><td>—</td><td>Trip</td><td><span class="badge ok">ARMED</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2 mb-12">
+    <div class="card">
+      <div class="card-title">Coalescer Level Alarms — MAD-2415</div>
+      <table class="data">
+        <thead><tr><th>Tag</th><th>Description</th><th>Action</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="val text-xs">K2A/B LAHH</td><td class="lbl">LAHH (upper)</td><td>Shutdown</td><td><span class="badge ok">NORMAL</span></td></tr>
+          <tr><td class="val text-xs">K2A/B LAH</td><td class="lbl">LAH (upper)</td><td>Alarm</td><td><span class="badge ok">NORMAL</span></td></tr>
+          <tr><td class="val text-xs">K2A/B LCH</td><td class="lbl">Level Control High</td><td>Control</td><td><span class="badge ok">AUTO</span></td></tr>
+          <tr><td class="val text-xs">K2A/B LCL</td><td class="lbl">Level Control Low</td><td>Control</td><td><span class="badge ok">AUTO</span></td></tr>
+          <tr><td class="val text-xs">K2A/B LALL</td><td class="lbl">LALL (upper)</td><td>Shutdown</td><td><span class="badge ok">NORMAL</span></td></tr>
+          <tr><td class="val text-xs">K3A/B</td><td class="lbl">Level gauge/transmitter (lower)</td><td>Indication</td><td><span class="badge ok">NORMAL</span></td></tr>
+          <tr><td class="val text-xs">K4A/B</td><td class="lbl">Upper &amp; Lower trip</td><td>Trip</td><td><span class="badge ok">ARMED</span></td></tr>
+          <tr><td class="val text-xs">K5A/B</td><td class="lbl">Scrubber level trip</td><td>Trip</td><td><span class="badge ok">ARMED</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">KPI Performance Monitoring</div>
+      <table class="data">
+        <thead><tr><th>KPI</th><th>Current</th><th>Target</th><th>Sales limit</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="lbl">Water dew pt (°C @ 70 barg)</td><td class="val ok" id="kp-wdp">−13.4</td><td>≤ −12</td><td>≤ −10</td><td><span class="badge ok" id="kp-wdp-b">PASS</span></td></tr>
+          <tr><td class="lbl">Outlet H₂O (lb/MMscf)</td><td class="val ok" id="kp-wc">1.72</td><td>≤ 2.5</td><td>≤ 2.5</td><td><span class="badge ok" id="kp-wc-b">PASS</span></td></tr>
+          <tr><td class="lbl">Lean TEG (wt%)</td><td class="val ok" id="kp-teg">99.51</td><td>≥ 99.5</td><td>≥ 99.5</td><td><span class="badge ok" id="kp-teg-b">PASS</span></td></tr>
+          <tr><td class="lbl">Circ L/kg H₂O</td><td class="val ok" id="kp-cr">26.4</td><td>≥ 25</td><td>≥ 25</td><td><span class="badge ok" id="kp-cr-b">PASS</span></td></tr>
+          <tr><td class="lbl">TEG loss (USgal/MMscf)</td><td class="val ok" id="kp-loss">0.21</td><td>≤ 0.25</td><td>≤ 0.25</td><td><span class="badge ok" id="kp-loss-b">PASS</span></td></tr>
+          <tr><td class="lbl">Contactor ΔP (bar)</td><td class="val ok" id="kp-dp">0.71</td><td>≤ 0.9</td><td>≤ 0.9</td><td><span class="badge ok" id="kp-dp-b">PASS</span></td></tr>
+          <tr><td class="lbl">Reboiler T (°C)</td><td class="val ok" id="kp-rt">200.5</td><td>200 ± 5</td><td>≤ 210</td><td><span class="badge ok" id="kp-rt-b">NORMAL</span></td></tr>
+          <tr><td class="lbl">Heat flux (kW/m²)</td><td class="val ok" id="kp-flux">17.2</td><td>≤ 19</td><td>≤ 19</td><td><span class="badge ok" id="kp-flux-b">OK</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">ΔP Transmitter &amp; Safety-Critical Instrument Schedule</div>
+    <table class="data">
+      <thead><tr><th>Tag</th><th>Location</th><th>Function</th><th>Normal Value</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td class="val text-xs">K2A/B dPT</td><td class="lbl">Contactor packing (MAF-2401)</td><td>ΔP across packing</td><td class="val">0.10–0.15 bar</td><td><span class="badge ok">NORMAL</span></td></tr>
+        <tr><td class="val text-xs">K3A/B dPT</td><td class="lbl">Contactor demister wire mesh</td><td>ΔP mist eliminator</td><td class="val">0.02–0.05 bar</td><td><span class="badge ok">NORMAL</span></td></tr>
+        <tr><td class="val text-xs">K4A/B dPT</td><td class="lbl">Contactor gas distributor / scrubber</td><td>ΔP distributor</td><td class="val">0.03–0.06 bar</td><td><span class="badge ok">NORMAL</span></td></tr>
+        <tr><td class="val text-xs">ΣΔP</td><td class="lbl">Contactor + Coalescer total</td><td>System ΔP vs spec limit</td><td class="val ok" id="sys-dp">0.71 bar</td><td><span class="badge ok">OK vs 0.9 bar</span></td></tr>
+        <tr><td class="val text-xs">TSHH BBC-4718</td><td class="lbl">Reboiler high-high trip</td><td>Cuts HAP-4718 heaters</td><td class="val">210 °C</td><td><span class="badge ok">ARMED</span></td></tr>
+        <tr><td class="val text-xs">LSLL MBD-4710</td><td class="lbl">Flash vessel low-low level</td><td>Pump suction trip</td><td class="val">—</td><td><span class="badge ok">ARMED</span></td></tr>
+        <tr><td class="val text-xs">PSV MAF-2401</td><td class="lbl">Contactor relief (API 520/526)</td><td>Fire + blocked outlet</td><td class="val">Set @ 175 barg</td><td><span class="badge ok">ARMED</span></td></tr>
+        <tr><td class="val text-xs">PSHH MAF-2401</td><td class="lbl">Contactor over-pressure</td><td>Inlet SDV</td><td class="val">—</td><td><span class="badge ok">ARMED</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══ DESIGN BASIS / CODES TAB ═══ -->
+<div class="section" id="section-basis">
+  <div class="section-hdr">
+    <h2>Design Basis, Formulas &amp; Codes</h2>
+    <div class="meta">Engineering basis driving this simulator · Cross-ref: Calculation Basis &amp; Verification Workbook</div>
+  </div>
+
+  <div class="grid-2 mb-12">
+    <div class="card">
+      <div class="card-title">Process Design Targets (Datasheet 2021-4525-9M-0070)</div>
+      <table class="data">
+        <tbody>
+          <tr><td class="lbl">Design flowrate</td><td class="val">165.2 MMscfd (Case 3A + 10 % NOTE 1)</td></tr>
+          <tr><td class="lbl">Operating flow (Case 3A)</td><td class="val">150.12 MMscfd</td></tr>
+          <tr><td class="lbl">Operating pressure</td><td class="val">118 (LP) – 150.1 (HP) barg</td></tr>
+          <tr><td class="lbl">Contactor design pressure</td><td class="val">175 barg</td></tr>
+          <tr><td class="lbl">Design temperature</td><td class="val">−45 / +65 °C (Contactor, Coalescer)</td></tr>
+          <tr><td class="lbl">Inlet H₂O content</td><td class="val">40.6 (LP) – 46.1 (HP) lb/MMscf</td></tr>
+          <tr><td class="lbl">Outlet WDP target</td><td class="val ok">≤ −12 °C @ 70 barg</td></tr>
+          <tr><td class="lbl">Outlet H₂O target</td><td class="val ok">≤ 2.5 lb/MMscf (governs)</td></tr>
+          <tr><td class="lbl">Lean TEG purity (min)</td><td class="val ok">99.5 wt%</td></tr>
+          <tr><td class="lbl">Min TEG circulation</td><td class="val">25 L/kg H₂O removed</td></tr>
+          <tr><td class="lbl">Max TEG loss</td><td class="val">0.25 USgal/MMscf</td></tr>
+          <tr><td class="lbl">Max ΔP (Cont+Coal)</td><td class="val">0.9 bar</td></tr>
+          <tr><td class="lbl">Reboiler heat flux</td><td class="val">≤ 19 kW/m²</td></tr>
+          <tr><td class="lbl">Reflux ratio (water)</td><td class="val">≥ 25 %</td></tr>
+          <tr><td class="lbl">Coalescer removal</td><td class="val">≥ 99 % @ ≥5 µm droplets</td></tr>
+          <tr><td class="lbl">Min turndown (NOTE 11)</td><td class="val">20 % of design</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Physics / Formulas Implemented in Simulator</div>
+      <table class="data">
+        <tbody>
+          <tr><td class="lbl">Water saturation (ppmv)</td><td class="val text-xs">W<sub>sat</sub> ≈ 4.7×10⁶ · P<sub>sat,H₂O</sub> / P<sub>abs</sub> (Campbell / Antoine for P<sub>sat</sub>)</td></tr>
+          <tr><td class="lbl">Outlet WC (Kremser-type)</td><td class="val text-xs">WC<sub>out</sub> = WC<sub>in</sub> · (1 − η<sub>TEG</sub> · f<sub>circ</sub> · (1 + f<sub>strip</sub>))</td></tr>
+          <tr><td class="lbl">TEG effectiveness</td><td class="val text-xs">η<sub>TEG</sub> = 0.98 · (x<sub>lean</sub> − 98.5) / 1.5</td></tr>
+          <tr><td class="lbl">Circulation-factor</td><td class="val text-xs">f<sub>circ</sub> = 0.85 + 0.15 · min(L<sub>TEG</sub>/kg<sub>H₂O</sub>/30, 1)</td></tr>
+          <tr><td class="lbl">Flood velocity (S–B)</td><td class="val text-xs">v<sub>flood</sub> = K · √((ρ<sub>L</sub> − ρ<sub>G</sub>) / ρ<sub>G</sub>), K ≈ 0.055–0.06</td></tr>
+          <tr><td class="lbl">Reboiler duty</td><td class="val text-xs">Q = ṁ<sub>H₂O</sub>·λ + ṁ<sub>TEG</sub>·Cp·ΔT + Q<sub>reflux</sub> + Q<sub>loss</sub></td></tr>
+          <tr><td class="lbl">Water dew point</td><td class="val text-xs">T<sub>dp</sub> = Antoine⁻¹(WC<sub>out</sub>·P<sub>abs</sub> / 4.7×10⁶)</td></tr>
+          <tr><td class="lbl">ΔP contactor</td><td class="val text-xs">ΔP ≈ 0.55·(Q/Q<sub>des</sub>)^1.85 · √(100/P) + 0.09 bar</td></tr>
+          <tr><td class="lbl">Circ. ratio conversion</td><td class="val text-xs">1 USgal/lb = 8.345 L/kg (water basis)</td></tr>
+          <tr><td class="lbl">Heat flux check</td><td class="val text-xs">q = Q/A<sub>heater</sub> ≤ 19 kW/m² (HAP-4718)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card mb-12">
+    <div class="card-title">Applicable Codes &amp; Standards</div>
+    <div class="grid-3">
+      <table class="data"><thead><tr><th colspan="2">Mechanical</th></tr></thead><tbody>
+        <tr><td class="lbl">Pressure vessels</td><td class="val">ASME VIII Div.1/Div.2</td></tr>
+        <tr><td class="lbl">Vietnamese local</td><td class="val">TCVN 8366, VR</td></tr>
+        <tr><td class="lbl">Heat exchangers</td><td class="val">TEMA R · API 660/661</td></tr>
+        <tr><td class="lbl">Piping</td><td class="val">ASME B31.3 / B31.4</td></tr>
+        <tr><td class="lbl">Pumps</td><td class="val">API 674 (reciprocating)</td></tr>
+        <tr><td class="lbl">Materials (sour)</td><td class="val">NACE MR-0175 / ISO 15156</td></tr>
+        <tr><td class="lbl">Corrosion protection</td><td class="val">NORSOK M-501 (paint)</td></tr>
+        <tr><td class="lbl">Lifting</td><td class="val">DNV 2.7-1, NORSOK R-002</td></tr>
+      </tbody></table>
+      <table class="data"><thead><tr><th colspan="2">Process / Safety</th></tr></thead><tbody>
+        <tr><td class="lbl">PSV sizing</td><td class="val">API 520 Pt.1/Pt.2 · API 526</td></tr>
+        <tr><td class="lbl">Relief/blowdown</td><td class="val">API 521</td></tr>
+        <tr><td class="lbl">Offshore safety</td><td class="val">API RP 14C / 14E</td></tr>
+        <tr><td class="lbl">Fire protection</td><td class="val">API 521 fire case</td></tr>
+        <tr><td class="lbl">Functional safety</td><td class="val">IEC 61511 / ISA 84 (SIL)</td></tr>
+        <tr><td class="lbl">Area classification</td><td class="val">IEC 60079 Zone 2 IIA T3</td></tr>
+        <tr><td class="lbl">Electric heater</td><td class="val">IEC 60519 / IEEE 515</td></tr>
+        <tr><td class="lbl">Vibration (pumps)</td><td class="val">ISO 10816</td></tr>
+      </tbody></table>
+      <table class="data"><thead><tr><th colspan="2">Process / Dehydration-specific</th></tr></thead><tbody>
+        <tr><td class="lbl">TEG absorption design</td><td class="val">GPSA Section 20 + AXENS basis</td></tr>
+        <tr><td class="lbl">Water saturation</td><td class="val">McKetta–Wehe / GPSA Fig. 20-4</td></tr>
+        <tr><td class="lbl">Equilibrium model</td><td class="val">Rozenbaum / Parrish</td></tr>
+        <tr><td class="lbl">Water dew point</td><td class="val">ISO 18453 / ASTM D1142</td></tr>
+        <tr><td class="lbl">Coalescer (efficiency)</td><td class="val">PALL / SELAS coalescing element standards</td></tr>
+        <tr><td class="lbl">NCS-2 export gas</td><td class="val">Sales-gas spec: WDP −10 °C @ 70 barg, H₂S ≤ 18 ppmv</td></tr>
+        <tr><td class="lbl">Verification SoW</td><td class="val">IDC review, licensor AXENS, TPI, QA sign-off</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Verification &amp; Validation (5-Layer Pyramid)</div>
+    <table class="data">
+      <thead><tr><th>Layer</th><th>Who</th><th>What they check</th><th>Deliverable</th></tr></thead>
+      <tbody>
+        <tr><td class="val">Self</td><td class="lbl">Designer</td><td class="lbl">Self-check of each calc against datasheet &amp; design basis</td><td class="val">Signed calc with formula trace</td></tr>
+        <tr><td class="val">IDC</td><td class="lbl">Inter-discipline checker</td><td class="lbl">Inputs, outputs, units, code compliance</td><td class="val">IDC comments + resolution sheet</td></tr>
+        <tr><td class="val">Lead</td><td class="lbl">Lead engineer</td><td class="lbl">Engineering logic, code interpretation, margin</td><td class="val">Approved calc sheet</td></tr>
+        <tr><td class="val">TPI</td><td class="lbl">Third-party inspector</td><td class="lbl">Independent PSV sizing, wall thickness, nozzle loads</td><td class="val">TPI certificate (VR / LR / DNV)</td></tr>
+        <tr><td class="val">QA</td><td class="lbl">Quality Assurance</td><td class="lbl">Evidence trail, traceability to codes, records</td><td class="val">MDR / dossier sign-off</td></tr>
+      </tbody>
+    </table>
+    <div class="note mt-8">Red flags: reboiler duty &lt; latent only; TEG purity not achievable without strip gas; packing velocity &gt; 80 % flood; circulation &lt; 25 L/kg; WDP &gt; −10 °C. Positive indicators: 10–20 % margin on duty; L/G in 2.5–4.5 USgal/lb; reflux ratio 25–40 %; wall-thickness ≥ code + CA + mill tol.</div>
+  </div>
+</div>
+
+<footer>
+  FHE — Federal Hardware Engineering (Vendor) · Licensor AXENS · EPC PTSC M&amp;C · Licensee PVEP-CUU LONG · Package MEC-021 · Doc refs: 2021-4525-9M-0070 / 2021-4524-1L-0004 / 2021-4500-9H-0007 · Display values are live simulation outputs from first-principles equations — use licensor tools for contractual performance verification.
+</footer>
+
+</div><!-- /main -->
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+// STTP2B MEC-021 GDU INTERACTIVE SIMULATOR v3 — ENGINE
+// ═══════════════════════════════════════════════════════════════════════
+
+// Constants and design baselines from Process Datasheet
+const DESIGN = {
+  Q_design: 165.2,   // MMscfd (Case 3A + 10% margin)
+  Q_op: 150.12,      // MMscfd (Case 3A operating)
+  P_LP: 118.0,       // barg
+  P_HP: 150.1,       // barg
+  T_in: 40.0,        // °C
+  WC_in_LP: 40.6,    // lb/MMscf
+  WC_in_HP: 46.1,    // lb/MMscf
+  WC_spec: 2.5,      // lb/MMscf (vendor guarantee)
+  WDP_spec: -12.0,   // °C @ 70 barg
+  TEG_min: 99.5,     // wt%
+  CIRC_min_Lkg: 25,  // L/kg H2O
+  TEG_loss_max: 0.25,// US gal/MMscf
+  dP_max: 0.9,       // bar (contactor + coalescer)
+  HEATER_kW: 260,    // approx total installed (2x50%)
+  HEAT_FLUX_MAX: 19, // kW/m2
+  Lt_design: 3.5,    // m3/h (approximate; vendor to confirm)
+  RHO_TEG: 1100,     // kg/m3 at 45C, 99.5 wt%
+  CP_TEG: 2.6,       // kJ/kg.K
+  LAMBDA_H2O: 2260,  // kJ/kg (latent)
+  K_SB: 0.055,       // Souders-Brown
+  CONTACTOR_ID: 1.40,// m (VTC)
+  HEATER_AREA: 14.5  // m2 approx (sized for 260 kW at 18 kW/m2)
+};
+const A_CONT = Math.PI/4 * DESIGN.CONTACTOR_ID * DESIGN.CONTACTOR_ID;
+
+// Case presets (match PDS)
+const CASES = {
+  '3A':{Q:150.12, P:118.0, T:40, W:40.6, Lt:3.18, x:99.51, Tr:200.5, sg:0, label:'Case 3A ★ (Design LP)'},
+  '3B':{Q:154.0,  P:150.1, T:40, W:46.1, Lt:3.22, x:99.51, Tr:201.0, sg:0, label:'Case 3B ★ (Design HP)'},
+  '1A':{Q:167.0,  P:118.0, T:40, W:40.6, Lt:3.45, x:99.52, Tr:201.0, sg:0, label:'Case 1A (Early LP)'},
+  '1B':{Q:167.0,  P:150.1, T:40, W:46.1, Lt:3.55, x:99.52, Tr:201.5, sg:0, label:'Case 1B (Early HP)'},
+  '2A':{Q:177.0,  P:118.0, T:40, W:40.6, Lt:3.60, x:99.50, Tr:201.5, sg:0, label:'Case 2A (CGF LP)'},
+  '2B':{Q:176.0,  P:150.1, T:40, W:46.1, Lt:3.70, x:99.50, Tr:202.0, sg:0, label:'Case 2B (CGF HP)'},
+  '4A':{Q:150.0,  P:118.0, T:40, W:40.6, Lt:3.18, x:99.51, Tr:200.5, sg:0, label:'Case 4A (Late HP LP exp.)'},
+  '4B':{Q:150.0,  P:150.1, T:40, W:46.1, Lt:3.25, x:99.51, Tr:201.0, sg:0, label:'Case 4B (Late HP HP exp.)'},
+  '5A':{Q:127.0,  P:115.0, T:40, W:38.0, Lt:2.80, x:99.55, Tr:200.0, sg:0, label:'Case 5A (Late LP LP exp.)'},
+  '5B':{Q:126.0,  P:148.0, T:40, W:42.0, Lt:2.85, x:99.55, Tr:200.5, sg:0, label:'Case 5B (Late LP HP exp.)'},
+  'design':{Q:165.2, P:118.0, T:40, W:40.6, Lt:3.50, x:99.55, Tr:201.0, sg:0, label:'DESIGN 100 %'},
+  'turndown':{Q:33.0, P:100.0, T:40, W:38.0, Lt:1.50, x:99.52, Tr:195.0, sg:0, label:'Turndown 20 %'},
+  'upset':{Q:167.0, P:150.1, T:50, W:55.0, Lt:3.20, x:98.80, Tr:207.0, sg:1.5, label:'Upset — high T/W, low purity'}
+};
+
+// ── Physics functions ─────────────────────────────────────────────────
+// Antoine for water (kPa), T in K
+function pSatH2O_kPa(T_K) {
+  return Math.exp(23.1964 - 3816.44/(T_K - 46.13)) / 1000;
+}
+// Water content at saturation (lb/MMscf) at P_barg, T_C
+function satWC(P_barg, T_C){
+  const T_K = T_C + 273.15;
+  const P_abs = P_barg + 1.01325;
+  return 4.7e6 * pSatH2O_kPa(T_K) / P_abs;  // lb/MMscf
+}
+// Outlet WC after Kremser-type absorption
+function outletWC(P_barg, T_C, WC_in, xLean, Lt_m3h, Q_mmscfd, stripRatio){
+  // water removed target (rate kg/h)
+  const h2oRem_kgh = Q_mmscfd * (WC_in - 1.0) * 0.4536 / 24; // kg/h
+  const circ_Lkg = Lt_m3h * 1000 / Math.max(h2oRem_kgh, 0.1); // L/kg H2O
+  const etaTEG = Math.min(0.97, Math.max(0.5, 0.98 * (xLean - 98.5) / 1.5));
+  const fCirc = Math.min(1.0, 0.85 + 0.15 * Math.min(circ_Lkg/30, 1));
+  const fStrip = Math.min(0.05, stripRatio * 0.015);
+  const WC_out = WC_in * (1 - etaTEG * fCirc * (1 + fStrip));
+  return Math.max(0.3, Math.min(WC_out, WC_in * 0.95));
+}
+function waterDP(WC_lbMMscf, P_ref_barg){
+  const P_abs = P_ref_barg + 1.01325;
+  const Psat = WC_lbMMscf * P_abs / 4.7e6; // kPa
+  const T_K = 3816.44/(23.1964 - Math.log(Psat*1000)) + 46.13;
+  return T_K - 273.15;
+}
+function reboilerDuty(Q_mmscfd, WC_in, WC_out, Lt_m3h, xLean, Tr_C, stripRatio){
+  const h2oRem_kgh = Q_mmscfd * (WC_in - WC_out) * 0.4536 / 24;
+  const Q_lat = h2oRem_kgh * DESIGN.LAMBDA_H2O / 3600;    // kW
+  const tegMass_kgh = Lt_m3h * DESIGN.RHO_TEG;
+  const dT = Math.max(Tr_C - 80, 100); // rich TEG enters ~148 °C after HX, but simplified ΔT
+  const Q_sens = tegMass_kgh * DESIGN.CP_TEG * (Tr_C - 148) / 3600; // kW
+  const Q_reflux = 0.25 * Q_lat;     // ≥25 % reflux
+  const Q_loss = 10 + stripRatio * 5;
+  const purity_pen = (99.5 - xLean) > 0 ? (99.5 - xLean)*0.5 : 0; // not used, margin already in sizing
+  return Q_lat + Q_sens + Q_reflux + Q_loss + purity_pen;
+}
+function flashDPandFlood(Q_mmscfd, P_barg, T_C){
+  // Actual gas velocity through contactor
+  const Q_sm3h = Q_mmscfd * 1178.0;
+  const rho_g_base = 60.8; // kg/m3 @ 118 barg, 40 C (approx)
+  const rho_g = rho_g_base * (P_barg/118) * (313/(T_C+273.15));
+  const Qact_m3h = Q_sm3h * (1.01325/(P_barg+1.01325)) * ((T_C+273.15)/288.15);
+  const v_act = Qact_m3h / 3600 / A_CONT;
+  const v_flood = DESIGN.K_SB * Math.sqrt((DESIGN.RHO_TEG - rho_g)/rho_g);
+  const floodPct = v_act/v_flood*100;
+  const dP = 0.55 * Math.pow(Q_mmscfd/DESIGN.Q_op, 1.85) * Math.sqrt(118/P_barg) + 0.09;
+  return {floodPct, dP, v_act, v_flood};
+}
+function tegLoss(Q_mmscfd, P_barg){
+  return 0.18 * Math.max(0.8, 1 - (P_barg-118)*0.0008) + Q_mmscfd*0.00015;
+}
+
+// ── STATE + UI WIRING ────────────────────────────────────────────────
+let state = {...CASES['3A']};
+
+function setSliders(s){
+  document.getElementById('Q').value  = s.Q;
+  document.getElementById('P').value  = s.P;
+  document.getElementById('T').value  = s.T;
+  document.getElementById('W').value  = s.W;
+  document.getElementById('Lt').value = s.Lt;
+  document.getElementById('x').value  = s.x;
+  document.getElementById('Tr').value = s.Tr;
+  document.getElementById('sg').value = s.sg;
+}
+function preset(name){
+  const c = CASES[name] || CASES['design'];
+  state = {...c};
+  setSliders(c);
+  const sel = document.getElementById('caseSel');
+  if (sel && CASES[name]) sel.value = name;
+  update();
+}
+function loadCase(){
+  const k = document.getElementById('caseSel').value;
+  preset(k);
+}
+
+function readSliders(){
+  state.Q  = +document.getElementById('Q').value;
+  state.P  = +document.getElementById('P').value;
+  state.T  = +document.getElementById('T').value;
+  state.W  = +document.getElementById('W').value;
+  state.Lt = +document.getElementById('Lt').value;
+  state.x  = +document.getElementById('x').value;
+  state.Tr = +document.getElementById('Tr').value;
+  state.sg = +document.getElementById('sg').value;
+}
+
+function fmt(v, d=1){ return isFinite(v) ? v.toFixed(d) : '—'; }
+
+// Core update
+function update(){
+  readSliders();
+
+  // mirror slider values
+  document.getElementById('v_Q').textContent  = fmt(state.Q,1);
+  document.getElementById('v_P').textContent  = fmt(state.P,1);
+  document.getElementById('v_T').textContent  = fmt(state.T,1);
+  document.getElementById('v_W').textContent  = fmt(state.W,1);
+  document.getElementById('v_Lt').textContent = fmt(state.Lt,2);
+  document.getElementById('v_x').textContent  = fmt(state.x,2);
+  document.getElementById('v_Tr').textContent = fmt(state.Tr,1);
+  document.getElementById('v_sg').textContent = fmt(state.sg,1);
+
+  // ── CALC ──
+  const WC_in = state.W;
+  const WC_out = outletWC(state.P, state.T, WC_in, state.x, state.Lt, state.Q, state.sg);
+  const dp = waterDP(WC_out, 70);
+  const h2oRem_kgh = state.Q * (WC_in - WC_out) * 0.4536 / 24;
+  const Win_kgh = state.Q * WC_in * 0.4536 / 24;
+  const eff = (WC_in - WC_out) / WC_in * 100;
+  const water_pickup_frac = h2oRem_kgh / Math.max(state.Lt*DESIGN.RHO_TEG, 1);
+  const xRich = state.x - water_pickup_frac*100;
+  const hyd = flashDPandFlood(state.Q, state.P, state.T);
+  const Qreb = reboilerDuty(state.Q, WC_in, WC_out, state.Lt, state.x, state.Tr, state.sg);
+  const heatFlux = Qreb/DESIGN.HEATER_AREA;
+  const haPerc = Math.min(Qreb/DESIGN.HEATER_kW*100, 120);
+  const Qs = state.Lt*DESIGN.RHO_TEG*DESIGN.CP_TEG*(state.Tr-148)/3600;
+  const Ql = h2oRem_kgh * DESIGN.LAMBDA_H2O / 3600;
+  const Qx = Qreb - Qs - Ql;
+  const circ_Lkg = (state.Lt*1000)/Math.max(h2oRem_kgh,0.01);
+  const circ_USgal_lb = state.Lt*264.172/(h2oRem_kgh*2.2046);
+  const Ts_top = 100.5 + Math.max(0, (state.Tr-200)*0.1);
+  const teg_loss = tegLoss(state.Q, state.P);
+  const Tlean_in = 42 + Math.max(0, (state.Tr-200)*0.05);
+  const Trich_out = Tlean_in + 8 + (state.Q/DESIGN.Q_op)*4;
+  const pump_disch = state.P + 2;     // barg ≈ contactor + pipeline
+  const pump_flow_each = state.Lt;    // each 100 % (2×100 % config: one run, one standby)
+  const turndown = state.Q/DESIGN.Q_design*100;
+  const flashP = 4.0 + (state.Q/DESIGN.Q_op)*0.2;
+
+  // ── UPDATE SIM SIDE KVs ──
+  const g = (id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
+  g('c_win',  `${fmt(Win_kgh,0)} kg/h (${fmt(WC_in,1)} lb/MMscf)`);
+  g('c_wrem', `${fmt(h2oRem_kgh,1)} kg/h`);
+  g('c_wout', `${fmt(WC_out,2)} lb/MMscf`);
+  g('c_dp',   `${fmt(dp,1)} °C`);
+  g('c_eff',  `${fmt(eff,2)} %`);
+  g('c_xrich',`${fmt(xRich,2)} wt %`);
+  g('c_flood',`${fmt(hyd.floodPct,0)} %`);
+  g('c_dpc',  `${fmt(hyd.dP,2)} bar`);
+  g('c_Qs',   `${fmt(Qs,0)} kW`);
+  g('c_Ql',   `${fmt(Ql,0)} kW`);
+  g('c_Qx',   `${fmt(Qx,0)} kW`);
+  g('c_Qd',   `${fmt(Qreb,0)} kW (inst. ~260)`);
+  g('c_ha',   `${fmt(haPerc/2,0)} % each`);
+  g('c_Ts',   `${fmt(Ts_top,1)} °C`);
+  g('c_r',    `${fmt(circ_Lkg,1)}`);
+  g('c_rus',  `${fmt(circ_USgal_lb,2)}`);
+  g('c_pf',   `${fmt(pump_flow_each,2)} m³/h`);
+  g('c_pd',   `${fmt(pump_disch,0)} barg`);
+  g('c_td',   `${fmt(turndown,0)} %`);
+  g('c_loss', `${fmt(teg_loss,3)} USgal/MMscf`);
+
+  // ── SVG labels ──
+  g('val-feed',  `${fmt(state.Q,1)} MMscfd`);
+  g('val-P',     `${fmt(state.P,0)} barg`);
+  g('val-T',     `${fmt(state.T,0)} °C`);
+  g('val-rich',  `${fmt(xRich,1)} wt%`);
+  g('val-flash', `${fmt(flashP,1)} barg`);
+  g('val-Tr',    `${fmt(state.Tr,1)} °C`);
+  g('val-duty',  `${fmt(Qreb,0)} kW`);
+  g('val-lean',  `${fmt(state.x,2)} wt%`);
+  g('val-flow',  `${fmt(state.Lt,2)} m³/h`);
+  g('val-dry',   `${fmt(dp,1)} °C dp · ${fmt(WC_out,2)} lb/MMscf`);
+
+  // ── ALARMS (both sim + dashboard) ──
+  const alarms = [];
+  if (dp <= DESIGN.WDP_spec-2) alarms.push(['ok', `Dew-point met (${fmt(dp,1)} °C ≤ ${DESIGN.WDP_spec} °C)`]);
+  else if (dp <= DESIGN.WDP_spec) alarms.push(['warn','Dew-point marginal (within spec)']);
+  else alarms.push(['bad', `DEW-POINT NOT ACHIEVED (${fmt(dp,1)} > ${DESIGN.WDP_spec} °C)`]);
+
+  if (WC_out <= DESIGN.WC_spec*0.85) alarms.push(['ok', `Water content OK (${fmt(WC_out,2)} lb/MMscf)`]);
+  else if (WC_out <= DESIGN.WC_spec) alarms.push(['warn', `Water content tight (${fmt(WC_out,2)} lb/MMscf)`]);
+  else alarms.push(['bad', `WATER CONTENT FAIL (${fmt(WC_out,2)} > 2.5 lb/MMscf)`]);
+
+  if (state.x >= DESIGN.TEG_min) alarms.push(['ok', `Lean TEG purity ${fmt(state.x,2)} ≥ 99.5 wt%`]);
+  else alarms.push(['bad', `LEAN TEG PURITY BELOW 99.5 wt%`]);
+
+  if (hyd.floodPct > 85) alarms.push(['bad', `FLOODING RISK (${fmt(hyd.floodPct,0)} % of flood)`]);
+  else if (hyd.floodPct > 75) alarms.push(['warn', `Flood approach ${fmt(hyd.floodPct,0)} %`]);
+  else alarms.push(['ok', `Contactor hydraulics OK (${fmt(hyd.floodPct,0)} % flood)`]);
+
+  if (hyd.dP > DESIGN.dP_max) alarms.push(['bad', `Contactor ΔP ${fmt(hyd.dP,2)} > 0.9 bar`]);
+  else if (hyd.dP > DESIGN.dP_max*0.9) alarms.push(['warn', `Contactor ΔP ${fmt(hyd.dP,2)} bar approaching 0.9`]);
+  else alarms.push(['ok', `ΔP OK (${fmt(hyd.dP,2)} bar)`]);
+
+  if (Qreb > DESIGN.HEATER_kW) alarms.push(['bad', `Reboiler duty ${fmt(Qreb,0)} > installed 260 kW`]);
+  else if (Qreb > DESIGN.HEATER_kW*0.9) alarms.push(['warn', `Reboiler load high (${fmt(Qreb,0)} kW)`]);
+  else alarms.push(['ok', `Reboiler within installed capacity`]);
+
+  if (state.Tr >= 208) alarms.push(['bad', `Reboiler T approaching TSHH 210 °C — TEG decomposition risk`]);
+  else if (state.Tr >= 206) alarms.push(['warn', `Reboiler near thermal limit`]);
+  else alarms.push(['ok', `Reboiler T safe`]);
+
+  if (heatFlux > DESIGN.HEAT_FLUX_MAX) alarms.push(['bad', `Heat flux ${fmt(heatFlux,1)} > 19 kW/m²`]);
+  else alarms.push(['ok', `Heat flux ${fmt(heatFlux,1)} ≤ 19 kW/m²`]);
+
+  if (teg_loss > DESIGN.TEG_loss_max) alarms.push(['bad', `TEG loss ${fmt(teg_loss,3)} > 0.25 USgal/MMscf`]);
+  else if (teg_loss > DESIGN.TEG_loss_max*0.9) alarms.push(['warn', `TEG loss approaching limit`]);
+  else alarms.push(['ok', `TEG loss ${fmt(teg_loss,3)} USgal/MMscf`]);
+
+  if (circ_Lkg < DESIGN.CIRC_min_Lkg) alarms.push(['warn', `Circulation ratio ${fmt(circ_Lkg,1)} L/kg < 25 L/kg minimum`]);
+  else if (circ_Lkg > 60) alarms.push(['warn', `Circulation excessive (${fmt(circ_Lkg,0)} L/kg) — wasteful energy`]);
+
+  if (turndown < 20) alarms.push(['warn', `Below min turndown 20 % (at ${fmt(turndown,0)} %) — verify with vendor`]);
+
+  // Render alarms (Simulator tab)
+  const simAlarmBox = document.getElementById('alarms');
+  if (simAlarmBox) simAlarmBox.innerHTML = alarms.map(a =>
+    `<div class="alarm-item ${a[0]}"><div class="alarm-dot ${a[0]}"></div><div class="alarm-text">${a[1]}</div></div>`
+  ).join('');
+
+  // Render alarms (Dashboard)
+  const dashAlarmBox = document.getElementById('alarm-summary');
+  const criticalAlarms = alarms.filter(a => a[0]==='bad');
+  const warnAlarms = alarms.filter(a => a[0]==='warn');
+  if (dashAlarmBox){
+    const nonOK = alarms.filter(a => a[0]!=='ok');
+    if (nonOK.length === 0){
+      dashAlarmBox.innerHTML = `<div class="alarm-item ok"><div class="alarm-dot ok"></div><div class="alarm-text">All parameters within normal operating limits</div><div class="alarm-tag">OK</div></div>`;
+    } else {
+      dashAlarmBox.innerHTML = nonOK.map(a =>
+        `<div class="alarm-item ${a[0]}"><div class="alarm-dot ${a[0]}"></div><div class="alarm-text">${a[1]}</div><div class="alarm-tag">${a[0].toUpperCase()}</div></div>`
+      ).join('');
+    }
+    const alarmCount = document.getElementById('alarm-count');
+    if (alarmCount) alarmCount.textContent = nonOK.length;
+    const sysEl = document.getElementById('sys-status');
+    if (sysEl){
+      if (criticalAlarms.length>0){
+        sysEl.className='badge bad'; sysEl.textContent='● ALARM';
+      } else if (warnAlarms.length>0){
+        sysEl.className='badge warn'; sysEl.textContent='● WARNING';
+      } else {
+        sysEl.className='badge ok'; sysEl.textContent='● NORMAL';
+      }
+    }
+  }
+
+  // ── DASHBOARD KPIs ──
+  const setVal = (id, v, cls) => {
+    const e = document.getElementById(id);
+    if (!e) return;
+    e.textContent = v;
+    if (cls){ e.className = 'kpi-value ' + cls; }
+  };
+  const wcOK = WC_out <= DESIGN.WC_spec;
+  const wdpOK = dp <= DESIGN.WDP_spec;
+  const tegOK = state.x >= DESIGN.TEG_min;
+  const lossOK = teg_loss <= DESIGN.TEG_loss_max;
+  const dpOK = hyd.dP <= DESIGN.dP_max;
+  const crOK = circ_Lkg >= DESIGN.CIRC_min_Lkg;
+  const fluxOK = heatFlux <= DESIGN.HEAT_FLUX_MAX;
+
+  setVal('kpi-flow',  fmt(state.Q,1));
+  setVal('kpi-press', fmt(state.P,1));
+  setVal('kpi-wc',    fmt(WC_out,2), wcOK?'ok':'bad');
+  setVal('kpi-teg',   fmt(state.x,2), tegOK?'ok':'bad');
+  setVal('kpi-wdp',   fmt(dp,1),     wdpOK?'ok':'bad');
+  setVal('kpi-circ',  fmt(state.Lt,2));
+  setVal('kpi-reb',   fmt(Qreb,0));
+  setVal('kpi-loss',  fmt(teg_loss,2), lossOK?'ok':'bad');
+
+  // Dashboard dynamic text cells
+  const setTxt=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
+  setTxt('dt-gT',   fmt(state.T,1));
+  setTxt('dt-gP',   fmt(state.P,1));
+  setTxt('dt-leanT',fmt(Tlean_in,1));
+  setTxt('dt-richT',fmt(Trich_out,1));
+  setTxt('dt-fP',   fmt(flashP,1));
+  setTxt('dt-rT',   fmt(state.Tr,1));
+  setTxt('dt-sT',   fmt(Ts_top,1));
+  setTxt('dt-cT',   fmt(Tlean_in-3,1));
+
+  // Spec compliance
+  const setSpec = (id, v, bId, ok) => {
+    const e=document.getElementById(id); if (e){e.textContent=v; e.className= ok?'val ok':'val bad';}
+    const b=document.getElementById(bId); if (b){b.className=ok?'badge ok':'badge bad'; b.textContent= ok?'PASS':'FAIL';}
+  };
+  setSpec('sp-wdp',  fmt(dp,1)+' °C',   'b-wdp',  wdpOK);
+  setSpec('sp-wc',   fmt(WC_out,2)+' lb/MMscf','b-wc',wcOK);
+  setSpec('sp-teg',  fmt(state.x,2)+' wt%','b-teg', tegOK);
+  setSpec('sp-loss', fmt(teg_loss,3)+' gal/MMscf','b-loss',lossOK);
+  setSpec('sp-dp',   fmt(hyd.dP,2)+' bar','b-dp',dpOK);
+  setSpec('sp-cr',   fmt(circ_Lkg,1),'b-cr',crOK);
+  setSpec('sp-flux', fmt(heatFlux,1)+' kW/m²','b-flux',fluxOK);
+
+  // Perf bars
+  const setBar=(barId,valId,pct,cls)=>{
+    pct=Math.max(0,Math.min(100,pct));
+    const b=document.getElementById(barId); if(b){b.style.width=pct+'%'; b.className='perf-fill '+cls;}
+    const v=document.getElementById(valId); if(v){v.textContent=fmt(pct,0)+' %';}
+  };
+  setBar('pbar-dehy','pval-dehy',eff, eff>93?'ok':(eff>85?'warn':'bad'));
+  setBar('pbar-teg','pval-teg', Math.min(100,(state.x-98.5)/1.5*100), tegOK?'ok':'bad');
+  setBar('pbar-dp','pval-dp',   Math.min(100,hyd.dP/DESIGN.dP_max*100), dpOK?'ok':'bad');
+  setBar('pbar-reb','pval-reb', Math.min(100,Qreb/DESIGN.HEATER_kW*100), Qreb<DESIGN.HEATER_kW?'ok':'bad');
+  setBar('pbar-loss','pval-loss',Math.min(100,teg_loss/DESIGN.TEG_loss_max*100), lossOK?'ok':'bad');
+  setBar('pbar-flood','pval-flood',Math.min(100,hyd.floodPct), hyd.floodPct<75?'ok':(hyd.floodPct<85?'warn':'bad'));
+
+  // Dashboard case label
+  const cLabel = document.getElementById('dash-case-label');
+  const sel = document.getElementById('caseSel');
+  const ck = sel? sel.value : '3A';
+  if (cLabel && CASES[ck]) cLabel.textContent = CASES[ck].label;
+  const cSub = document.getElementById('dash-case-sub');
+  if (cSub && CASES[ck]) cSub.textContent = CASES[ck].label;
+  const pMode = document.getElementById('dash-pmode');
+  if (pMode){
+    const hp = state.P > 135;
+    pMode.textContent = hp?'HP MODE':'LP MODE';
+    pMode.className = hp?'badge warn':'badge info';
+  }
+
+  // ── HMB TAB updates ──
+  const winLbDay = state.Q * WC_in;
+  const woutLbDay = state.Q * WC_out;
+  const wabsLbDay = winLbDay - woutLbDay;
+  setTxt('h-s01-f', fmt(state.Q,1)+' MMscfd');
+  setTxt('h-s01-p', fmt(state.P,1));
+  setTxt('h-s01-w', fmt(WC_in,1)+' lb/MMscf');
+  setTxt('h-s02-f', fmt(state.Q*0.999,1)+' MMscfd');
+  setTxt('h-s02-p', fmt(state.P-0.6,1));
+  setTxt('h-s02-w', fmt(WC_out,2)+' lb/MMscf');
+  setTxt('h-s03-f', fmt(state.Q*0.999,1)+' MMscfd');
+  setTxt('h-s03-p', fmt(state.P-0.7,1));
+  setTxt('h-s03-w', fmt(WC_out,2)+' lb/MMscf');
+  setTxt('h-s04-f', fmt(state.Lt,2)+' m³/h');
+  setTxt('h-s04-p', fmt(pump_disch,1));
+  setTxt('h-s04-x', fmt(state.x,2));
+  setTxt('h-s05-f', fmt(state.Lt*1.012,2)+' m³/h');
+  setTxt('h-s05-p', fmt(state.P,1));
+  setTxt('h-s05-w', `~${fmt((state.x-xRich),1)} wt% H₂O`);
+  setTxt('h-s05-x', fmt(xRich,2));
+  setTxt('h-s06-f', fmt(state.Lt*1.012,2)+' m³/h');
+  setTxt('h-s07-f', fmt(state.Q*0.00008,4)+' MMscfd');
+  setTxt('h-s09-f', fmt(state.Lt,2)+' m³/h');
+  setTxt('h-s09-T', fmt(state.Tr,1));
+  setTxt('h-s09-x', fmt(state.x,2));
+  setTxt('h-s10-f', fmt(h2oRem_kgh,1)+' kg/h');
+  setTxt('hb-reb', fmt(Qreb,0));
+  setTxt('hb-hot', fmt(state.Lt*DESIGN.RHO_TEG*DESIGN.CP_TEG*70/3600,0));
+  setTxt('hb-cold',fmt(state.Lt*DESIGN.RHO_TEG*DESIGN.CP_TEG*45/3600,0));
+  setTxt('hb-gc',  fmt(state.Lt*DESIGN.RHO_TEG*DESIGN.CP_TEG*100/3600*0.9,0));
+  setTxt('wb-in',  Math.round(winLbDay).toLocaleString());
+  setTxt('wb-out', Math.round(woutLbDay).toLocaleString());
+  setTxt('wb-abs', Math.round(wabsLbDay).toLocaleString());
+  setTxt('wb-hr',  fmt(h2oRem_kgh,1));
+  setTxt('wb-ratio', fmt(circ_Lkg,1));
+  setTxt('wb-rus',   fmt(circ_USgal_lb,2));
+
+  // ── ALARMS tab KPI ──
+  const setKP=(id, bId, v, ok)=>{
+    const e=document.getElementById(id); if(e){e.textContent=v; e.className='val '+(ok?'ok':'bad');}
+    const b=document.getElementById(bId); if(b){b.className='badge '+(ok?'ok':'bad'); b.textContent=ok?'PASS':'FAIL';}
+  };
+  setKP('kp-wdp','kp-wdp-b', fmt(dp,1), wdpOK);
+  setKP('kp-wc','kp-wc-b',   fmt(WC_out,2), wcOK);
+  setKP('kp-teg','kp-teg-b', fmt(state.x,2), tegOK);
+  setKP('kp-cr','kp-cr-b',   fmt(circ_Lkg,1), crOK);
+  setKP('kp-loss','kp-loss-b',fmt(teg_loss,3), lossOK);
+  setKP('kp-dp','kp-dp-b',   fmt(hyd.dP,2), dpOK);
+  setKP('kp-rt','kp-rt-b',   fmt(state.Tr,1), state.Tr<=210);
+  setKP('kp-flux','kp-flux-b',fmt(heatFlux,1), fluxOK);
+  setTxt('sys-dp', fmt(hyd.dP,2)+' bar');
+
+  // ── SVG vessel level animation ──
+  const contLiq = document.getElementById('contactor-liq');
+  if (contLiq) contLiq.setAttribute('height', 22 + 10*Math.min(state.Lt/DESIGN.Lt_design,1.3));
+  const reboilLiq = document.getElementById('reboil-liq');
+  if (reboilLiq) reboilLiq.setAttribute('height', 28 + 6*Math.min(state.Lt/DESIGN.Lt_design,1.3));
+  const surgeLiq = document.getElementById('surge-liq');
+  if (surgeLiq) surgeLiq.setAttribute('height', 20 + 8*Math.min(state.Lt/DESIGN.Lt_design,1.3));
+  const flashLiq = document.getElementById('flash-liq');
+  if (flashLiq) flashLiq.setAttribute('height', 20 + 4*Math.min(state.Lt/DESIGN.Lt_design,1.3));
+
+  // Heater glow
+  const heaterFrac = Math.min(Qreb/DESIGN.HEATER_kW, 1.2);
+  const hA=document.getElementById('heaterA'), hB=document.getElementById('heaterB');
+  if (hA) hA.setAttribute('opacity', 0.4+0.6*heaterFrac);
+  if (hB) hB.setAttribute('opacity', heaterFrac>0.5? 0.4+0.6*heaterFrac : 0.2);
+
+  // Animation speeds
+  updateAnim(state.Q, state.Lt);
+}
+
+// ═══ ANIMATION — dots travelling along predefined polylines ═══
+let gasSpeed = 0.004, liqSpeed = 0.0025;
+function updateAnim(Q, Lt){
+  gasSpeed = 0.0018 + 0.006*(Q/DESIGN.Q_op);
+  liqSpeed = 0.0012 + 0.004*(Lt/DESIGN.Lt_design);
+}
+
+function spawnDots(parentId, pathPts, count, color){
+  const g = document.getElementById(parentId);
+  if (!g) return [];
+  g.innerHTML = '';
+  const dots = [];
+  for (let i=0;i<count;i++){
+    const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('r','3');
+    c.setAttribute('fill',color);
+    c.setAttribute('opacity','0.9');
+    g.appendChild(c);
+    dots.push({el:c, t:i/count, path:pathPts});
+  }
+  return dots;
+}
+
+function pointAt(path, t){
+  let total = 0;
+  const lens = [];
+  for (let i=0;i<path.length-1;i++){
+    const dx = path[i+1][0]-path[i][0], dy = path[i+1][1]-path[i][1];
+    const L = Math.sqrt(dx*dx+dy*dy);
+    lens.push(L); total += L;
+  }
+  let dist = t*total;
+  for (let i=0;i<lens.length;i++){
+    if (dist <= lens[i]){
+      const f = dist/lens[i];
+      return [path[i][0]+f*(path[i+1][0]-path[i][0]), path[i][1]+f*(path[i+1][1]-path[i][1])];
+    }
+    dist -= lens[i];
+  }
+  return path[path.length-1];
+}
+
+let feedDots, dryDots, richDots, leanDots, ventDots, flareDots;
+function initDots(){
+  // polylines matching the SVG piping
+  const feedPath  = [[20,505],[70,505]];
+  const dryPath   = [[125,155],[125,65],[240,65],[240,155],[340,155],[440,155],[440,48],[1140,48]];
+  const richPath  = [[180,508],[255,498],[325,498],[390,498],[455,498],[495,498],[555,492],[640,490],[660,490],[660,348],[745,348],[780,270],[807,370],[847,400],[847,430]];
+  const leanPath  = [[945,468],[980,468],[1010,480],[1010,600],[1010,660],[940,660],[940,605],[890,590],[870,590],[870,500],[640,500],[555,500],[555,345],[660,345],[745,345],[680,345],[680,100],[125,100]];
+  const ventPath  = [[807,375],[807,168],[835,168],[860,132],[918,125]];
+  const flarePath = [[918,125],[960,125],[960,70],[1140,70]];
+
+  feedDots  = spawnDots('anim-feed',  feedPath,  4, '#7bc8ff');
+  dryDots   = spawnDots('anim-dry',   dryPath,   10, '#a6d5ff');
+  richDots  = spawnDots('anim-rich',  richPath,  14, '#c9902d');
+  leanDots  = spawnDots('anim-lean',  leanPath,  16, '#ffb347');
+  ventDots  = spawnDots('anim-vent',  ventPath,  4, '#cfe9ff');
+  flareDots = spawnDots('anim-flare', flarePath, 3, '#d4a373');
+}
+
+function tick(){
+  [feedDots, dryDots, ventDots, flareDots].forEach(arr=>{
+    if (!arr) return;
+    arr.forEach(d=>{
+      d.t = (d.t + gasSpeed) % 1;
+      const [x,y] = pointAt(d.path, d.t);
+      d.el.setAttribute('cx', x); d.el.setAttribute('cy', y);
+    });
+  });
+  [richDots, leanDots].forEach(arr=>{
+    if (!arr) return;
+    arr.forEach(d=>{
+      d.t = (d.t + liqSpeed) % 1;
+      const [x,y] = pointAt(d.path, d.t);
+      d.el.setAttribute('cx', x); d.el.setAttribute('cy', y);
+    });
+  });
+  requestAnimationFrame(tick);
+}
+
+// ═══ TAB SWITCHER ═══
+function showTab(name){
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  const sec = document.getElementById('section-'+name);
+  const tab = document.getElementById('tab-'+name);
+  if (sec) sec.classList.add('active');
+  if (tab) tab.classList.add('active');
+  setTimeout(update, 20);
+}
+
+// ═══ CLOCK ═══
+function updateClock(){
+  const now = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  const el = document.getElementById('clock');
+  if (el) el.textContent = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())} UTC`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ═══ WIRE SLIDERS ═══
+['Q','P','T','W','Lt','x','Tr','sg'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', update);
+});
+
+// ═══ INIT ═══
+window.addEventListener('load', () => {
+  initDots();
+  update();
+  tick();
+});
+</script>
+
+</body>
+</html>
